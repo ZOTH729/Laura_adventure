@@ -729,6 +729,14 @@ box(-.3,0,148,0,2.8,164,0x76583d);
 box(15,0,148,15.3,2.8,164,0x76583d);
 box(-.8,2.8,147.5,7.5,3.15,164.5,0x493b31);
 box(7.5,2.8,147.5,15.8,3.15,164.5,0x493b31);
+// Colisões das paredes da cabana, preservando a abertura da porta.
+cols.push(
+  {x0:-.3,z0:147.7,x1:15.3,z1:148.15,l:0,on:true},
+  {x0:-.3,z0:148,x1:0,z1:164,l:0,on:true},
+  {x0:15,z0:148,x1:15.3,z1:164,l:0,on:true},
+  {x0:-.3,z0:163.85,x1:5.7,z1:164.15,l:0,on:true},
+  {x0:9.2,z0:163.85,x1:15.3,z1:164.15,l:0,on:true}
+);
 // Telhado em duas águas, varanda e degraus.
 const cabinRoofA=new THREE.Mesh(new THREE.BoxGeometry(8.8,.22,17),M(0x554638)); cabinRoofA.position.set(3.2,3.25,156); cabinRoofA.rotation.z=-.34; S.add(cabinRoofA);
 const cabinRoofB=new THREE.Mesh(new THREE.BoxGeometry(8.8,.22,17),M(0x554638)); cabinRoofB.position.set(11.8,3.25,156); cabinRoofB.rotation.z=.34; S.add(cabinRoofB);
