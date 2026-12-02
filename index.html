@@ -820,7 +820,7 @@ const RC = new THREE.Raycaster(), clk = new THREE.Clock();
   physicsWorld.step(1/60, dt, 3);
   syncSandboxPhysics();
   RC.setFromCamera({x:0, y:0}, C);
-  const h = RC.intersectObjects(its)[0]; tgt = h && h.distance < 3.2 ? h.object : null;
+  const h = RC.intersectObjects(its)[0]; tgt = h && h.distance < 5.0 ? h.object : null;
   if (!bikeControl.current) $("hint").textContent = tgt && !open ? (tgt.userData.sandboxRoot?.userData.isBicycle ? "E para montar na bicicleta" : "Toque em E para interagir") : "";
   R.render(S, C);
 })();
