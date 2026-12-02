@@ -126,6 +126,7 @@ const M = c => new THREE.MeshLambertMaterial({color:c});
 const cols = [], its = [], inv = {}, sandboxTargets = [];
 const sandboxGun = {held:null, distance:3.5};
 const bikeControl = {current:null, steer:0};
+const bicycles = [];
 
 // ===== FÍSICA SANDBOX (Cannon.js) =====
 const physicsWorld = new CANNON.World();
@@ -315,7 +316,7 @@ function spawnBicycle() {
   // Cria o veículo no mesmo pavimento do jogador, não sempre no térreo.
   pos.y = cy;
   const root = new THREE.Group();
-  root.position.set(pos.x,0,pos.z);
+  root.position.set(pos.x,pos.y,pos.z);
   root.rotation.y=yaw+Math.PI/2;
   S.add(root);
   const frameMat = new THREE.MeshStandardMaterial({color:0xd83b42,metalness:.55,roughness:.38});
@@ -374,6 +375,7 @@ function spawnBicycle() {
   root.userData.isBicycle=true;
   root.traverse(o=>{if(o.isMesh){o.userData.sandboxRoot=root;o.userData.f=()=>toggleBike(root);its.push(o);}});
   root.userData.wheels=wheels;
+  bicycles.push(root);
   $("spawnPanel").classList.remove("show");
   $("spawnPanel").setAttribute("aria-hidden","true");
   $("hint").textContent="Bicicleta criada. Use a Physics Gun para posicioná-la.";
@@ -758,7 +760,22 @@ const hit = (x, z) => { const cl = cy > 1.5 ? 1 : 0;
 
 function say(t) { open = true; jv = [0, 0]; for (const k in K) K[k] = 0; $("t").textContent = t; $("dlg").classList.add("show"); document.exitPointerLock && document.exitPointerLock(); }
 $("ok").onclick = () => { $("dlg").classList.remove("show"); open = false; };
-function act() { if (bikeControl.current) { toggleBike(bikeControl.current); return; } if (!open && tgt && tgt.userData.f) tgt.userData.f(); }
+function nearbyBicycle() {
+  let nearest=null, nearestDistance=5.5;
+  for(const root of bicycles) {
+    if(!root || !root.userData.physicsBody) continue;
+    const distance=Math.hypot(root.position.x-px,root.position.z-pz);
+    if(distance<nearestDistance){nearest=root;nearestDistance=distance;}
+  }
+  return nearest;
+}
+function act() {
+  if(open)return;
+  if(bikeControl.current){toggleBike(bikeControl.current);return;}
+  const bike=nearbyBicycle();
+  if(bike){toggleBike(bike);return;}
+  if(tgt && tgt.userData.f)tgt.userData.f();
+}
 
 const K = {}; let jv = [0, 0], jt = null, jo = null, lt = null, lp = null;
 addEventListener("keydown", e => { if (open) return; const k = e.key.toLowerCase(); if (k == "e" || k == " ") { act(); e.preventDefault(); } else if (k == "f") flash(); else if (k == "g") sandboxGrab(); else if (k == "h") sandboxFreeze(); else K[k] = 1; });
@@ -822,7 +839,10 @@ const RC = new THREE.Raycaster(), clk = new THREE.Clock();
   syncSandboxPhysics();
   RC.setFromCamera({x:0, y:0}, C);
   const h = RC.intersectObjects(its)[0]; tgt = h && h.distance < 5.0 ? h.object : null;
-  if (!bikeControl.current) $("hint").textContent = tgt && !open ? (tgt.userData.sandboxRoot?.userData.isBicycle ? "E para montar na bicicleta" : "Toque em E para interagir") : "";
+  if (!bikeControl.current && !open) {
+    const nearbyBike=nearbyBicycle();
+    $("hint").textContent=nearbyBike ? "E para montar na bicicleta" : (tgt ? "Toque em E para interagir" : "");
+  }
   R.render(S, C);
 })();
 say(TXT.intro);
