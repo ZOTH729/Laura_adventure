@@ -56,8 +56,8 @@ const $ = id => document.getElementById(id);
 const R = new THREE.WebGLRenderer({antialias:true});
 R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(innerWidth, innerHeight);
 $("g").appendChild(R.domElement);
-const S = new THREE.Scene(); S.background = new THREE.Color(0x120c18); S.fog = new THREE.Fog(0x26382b, 18, 105);
-const C = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, .05, 180); C.rotation.order = "YXZ"; S.add(C);
+const S = new THREE.Scene(); S.background = new THREE.Color(0x120c18); S.fog = new THREE.Fog(0x26382b, 22, 155);
+const C = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, .05, 240); C.rotation.order = "YXZ"; S.add(C);
 S.add(new THREE.AmbientLight(0xffffff, .32));
 const SUN = new THREE.DirectionalLight(0xffedcf, .38); SUN.position.set(-25, 45, 18); S.add(SUN);
 const CL = new THREE.PointLight(0xffe6c0, .5, 7); C.add(CL);
@@ -123,10 +123,10 @@ for (let i = 0; i < 8; i++) box(9 + i * .5, 0, 4, 9.5 + i * .5, 3 * (1 - (i + .5
 
 // ===== TERRENO EXTERNO E CERCADO =====
 // O terreno fica centralizado no mesmo eixo da casa (centro: x=7.5, z=3).
-box(-42, -.22, -42, 57, -.12, 48, 0x526b45);
+box(-42, -.22, -42, 57, -.12, 112, 0x526b45);
 
 // Caminho entre a porta da casa e a entrada do terreno.
-box(6.5, -.105, 6, 8.5, -.055, 48, 0x9b896d);
+box(6.5, -.105, 6, 8.5, -.055, 82, 0x9b896d);
 
 function fenceLine(x0, z0, x1, z1) {
   const horizontal = z0 === z1;
@@ -239,6 +239,9 @@ forestBand(-16, 31, -39, -16, 4.8, false); // norte
 forestBand(-39, -16, -16, 22, 4.8, false); // oeste
 forestBand(31, 54, -16, 22, 4.8, false); // leste
 forestBand(-16, 31, 22, 44, 4.8, true); // sul, mantendo a saída livre
+forestBand(-39, -18, 22, 105, 4.8, false); // lateral oeste do novo local
+forestBand(33, 54, 22, 105, 4.8, false); // lateral leste do novo local
+forestBand(-40, 55, 108, 109, 5.2, false); // limite sul da região
 // Árvores mais afastadas criam uma linha de floresta no horizonte.
 forestBand(-40, 55, -41, -40, 5.2, false);
 forestBand(-41, -40, -39, 46, 5.2, false);
@@ -248,15 +251,15 @@ forestBand(-40, 55, 46, 47, 5.2, true);
 // Pequenas touceiras distribuídas pelo gramado externo, sem bloquear o caminho.
 const grassGeo = new THREE.ConeGeometry(.055, .32, 4);
 const grassMat = M(0x77904d);
-const grassInstances = new THREE.InstancedMesh(grassGeo, grassMat, 520);
+const grassInstances = new THREE.InstancedMesh(grassGeo, grassMat, 1200);
 const grassDummy = new THREE.Object3D();
-for (let i = 0; i < 520; i++) {
+for (let i = 0; i < 1200; i++) {
   let x, z;
   // Evita a área interna da casa e mantém o caminho até o portão desobstruído.
   do {
     x = -40 + forestRand() * 94;
-    z = -40 + forestRand() * 86;
-  } while ((x > -.5 && x < 15.5 && z > -.5 && z < 6.5) || (z > 5.8 && x > 6.1 && x < 8.9));
+    z = -40 + forestRand() * 148;
+  } while ((x > -.5 && x < 15.5 && z > -.5 && z < 6.5) || (z > 5.8 && x > 6.1 && x < 8.9) || (z > 52 && z < 82 && x > -7 && x < 20) || (z > 87 && z < 99));
   grassDummy.position.set(x, .02, z);
   grassDummy.rotation.y = forestRand() * Math.PI;
   const size = .55 + forestRand() * .8;
@@ -265,6 +268,50 @@ for (let i = 0; i < 520; i++) {
   grassInstances.setMatrixAt(i, grassDummy.matrix);
 }
 S.add(grassInstances);
+
+// ===== LOCAL 02: ACAMPAMENTO ABANDONADO E RIO =====
+function campsiteTent(x, z, scale) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(scale); S.add(g);
+  const cloth = new THREE.Mesh(new THREE.ConeGeometry(2.25, 2.45, 4), M(0x88704e));
+  cloth.rotation.y = Math.PI / 4; cloth.position.y = 1.22; g.add(cloth);
+  const opening = new THREE.Mesh(new THREE.BoxGeometry(.95, 1.25, .06), M(0x4b4938));
+  opening.position.set(0, .62, 1.02); g.add(opening);
+  const ridge = new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,3.1,6), M(0x59432d));
+  ridge.rotation.z = Math.PI/2; ridge.position.y = 2.35; g.add(ridge);
+}
+campsiteTent(1.5, 64, 1);
+campsiteTent(15, 68, .82);
+
+// Fogueira antiga, pedras e lenha espalhada.
+const fireRing = new THREE.Mesh(new THREE.TorusGeometry(.9,.16,6,18), M(0x77736a));
+fireRing.rotation.x = -Math.PI/2; fireRing.position.set(8.5,.02,71); S.add(fireRing);
+for (let i=0;i<5;i++) {
+  const stone = new THREE.Mesh(Sp(.22), M(0x77766d));
+  const a = i*Math.PI*2/5; stone.position.set(8.5+Math.cos(a)*.95,.12,71+Math.sin(a)*.95); S.add(stone);
+}
+for (let i=0;i<3;i++) {
+  const log = new THREE.Mesh(Cy(.11,1.8,7), M(0x60442c));
+  log.rotation.z = Math.PI/2; log.rotation.y = i*.9;
+  log.position.set(5.5+i*.45,.12,75+i*.35); S.add(log);
+}
+function campCrate(x,z) {
+  const crate = new THREE.Mesh(Bx(1.05,.85,.9), M(0x765337));
+  crate.position.set(x,.42,z); S.add(crate);
+  const slat = new THREE.Mesh(Bx(1.08,.09,.94), M(0x98704a));
+  slat.position.set(x,.87,z); S.add(slat);
+}
+campCrate(-2,73); campCrate(18,60);
+
+// Rio ao fundo da clareira.
+const river = new THREE.Mesh(new THREE.PlaneGeometry(58,11), new THREE.MeshLambertMaterial({color:0x286a91, transparent:true, opacity:.94}));
+river.rotation.x = -Math.PI/2; river.position.set(7, -.095, 94); S.add(river);
+for (let i=0;i<18;i++) {
+  const x = -20 + i*3.2;
+  const rock = new THREE.Mesh(Sp(.45 + (i%2)*.18), M(i%2 ? 0x77796d : 0x686d63));
+  rock.scale.set(1.4,.55,.8); rock.position.set(x,-.02,88+(i%3)*.45); S.add(rock);
+  const rock2 = new THREE.Mesh(Sp(.38), M(0x77796d));
+  rock2.scale.set(1.3,.5,.8); rock2.position.set(x+.8,-.02,100-(i%3)*.5); S.add(rock2);
+}
 
 wl(0, 0, 13, 0, 1); wl(0, 0, 0, 6, 1); wl(13, 0, 13, 6, 1); wl(0, 6, 13, 6, 1);
 wl(0, 4, 1.5, 4, 1); wl(2.5, 4, 5.5, 4, 1); wl(6.5, 4, 8.3, 4, 1); wl(9.3, 4, 13, 4, 2);
