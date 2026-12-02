@@ -42,12 +42,22 @@ html,body{margin:0;height:100%;overflow:hidden;background:#120c18;font-family:"T
 .spawnItem strong{display:block;font-size:1rem}
 .spawnItem small{display:block;margin-top:4px;color:#b4c6dc;line-height:1.4}
 #spawnEmpty{padding:14px;border:1px dashed #526783;border-radius:12px;color:#9eafc4;font-size:.85rem;margin-top:10px}
+
+#rideControls{display:none;position:fixed;z-index:18;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(420px,96vw);grid-template-columns:repeat(4,1fr);gap:8px;pointer-events:auto}
+#rideControls.show{display:grid}
+#rideControls button{min-height:54px;border:1px solid #8bb7df;border-radius:13px;background:rgba(12,30,52,.94);color:#eff7ff;font-weight:800;font-size:.85rem;touch-action:none}
+#rideControls button:active{background:#285b83}
+#rideExit{grid-column:1/-1;background:#512d38!important;border-color:#bd7b8d!important}
+#rideInfo{display:none;position:fixed;top:calc(60px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:17;padding:8px 12px;border-radius:10px;background:#0c1e34dd;color:#eaf5ff;font-size:.8rem;white-space:nowrap}
+#rideInfo.show{display:block}
 </style>
 </head>
 <body>
 <div id="g"></div><div id="ui"></div><div id="cr"></div>
 <div id="inv"></div><div id="hint"></div><div id="jb"><div id="jk"></div></div>
 <button id="act">E</button>
+<div id="rideInfo">PEDALANDO · W acelerar · S frear · A/D virar · E desmontar</div>
+<div id="rideControls"><button data-ride="left">◀</button><button data-ride="forward">PEDALAR</button><button data-ride="brake">FREAR</button><button data-ride="right">▶</button><button id="rideExit">DESCER DA BICICLETA</button></div>
 <button id="pg" title="Physics Gun: capturar ou soltar">⚡ PHYS GUN</button>
 <button id="freeze" title="Congelar ou descongelar o objeto">❄ CONGELAR</button>
 <button id="fl" style="position:fixed;right:34px;bottom:calc(126px + env(safe-area-inset-bottom,0px));width:56px;height:56px;border-radius:50%;border:0;font-size:1.3rem;opacity:.85;touch-action:none">🔦</button>
@@ -115,6 +125,7 @@ let fon = true; const flash = () => { fon = !fon; CL.intensity = fon ? .5 : 0; }
 const M = c => new THREE.MeshLambertMaterial({color:c});
 const cols = [], its = [], inv = {}, sandboxTargets = [];
 const sandboxGun = {held:null, distance:3.5};
+const bikeControl = {current:null, steer:0};
 
 // ===== FÍSICA SANDBOX (Cannon.js) =====
 const physicsWorld = new CANNON.World();
@@ -304,6 +315,7 @@ function spawnBicycle() {
   pos.y = 0;
   const root = new THREE.Group();
   root.position.set(pos.x,0,pos.z);
+  root.rotation.y=yaw+Math.PI/2;
   S.add(root);
   const frameMat = new THREE.MeshStandardMaterial({color:0xd83b42,metalness:.55,roughness:.38});
   const darkMat = new THREE.MeshStandardMaterial({color:0x202832,metalness:.35,roughness:.65});
@@ -354,11 +366,66 @@ function spawnBicycle() {
   root.userData.sandboxRoot=root;root.userData.sandboxCollider=collider;
   root.traverse(o=>{if(o.isMesh)o.userData.sandboxRoot=root;});
   sandboxTargets.push(root);
-  addSandboxBody(root,collider,1.25,13);
+  const bikeBody=addSandboxBody(root,collider,1.25,13);
+  bikeBody.quaternion.setFromEuler(0,yaw+Math.PI/2,0);
+  bikeBody.angularFactor.set(0,1,0);
+  bikeBody.userData.isBicycle=true;
+  root.userData.isBicycle=true;
+  root.traverse(o=>{if(o.isMesh){o.userData.sandboxRoot=root;o.userData.f=()=>toggleBike(root);its.push(o);}});
+  root.userData.wheels=wheels;
   $("spawnPanel").classList.remove("show");
   $("spawnPanel").setAttribute("aria-hidden","true");
   $("hint").textContent="Bicicleta criada. Use a Physics Gun para posicioná-la.";
 }
+
+function toggleBike(root) {
+  if (bikeControl.current) {
+    if (bikeControl.current !== root) return;
+    root.userData.physicsBody.wakeUp();
+    bikeControl.current=null;
+    $("rideControls").classList.remove("show");
+    $("rideInfo").classList.remove("show");
+    $("hint").textContent="Você desmontou da bicicleta.";
+    return;
+  }
+  const body=root.userData.physicsBody;
+  if(!body || body.userData.frozen || sandboxGun.held) {
+    $("hint").textContent="Não é possível montar agora.";return;
+  }
+  if(Math.hypot(root.position.x-px,root.position.z-pz)>3.2) {
+    $("hint").textContent="Chegue mais perto da bicicleta para montar.";return;
+  }
+  bikeControl.current=root;
+  body.wakeUp();
+  $("rideControls").classList.add("show");
+  $("rideInfo").classList.add("show");
+  $("hint").textContent="";
+}
+function updateBikeRide(dt) {
+  const root=bikeControl.current;
+  if(!root)return;
+  const body=root.userData.physicsBody;
+  if(!body || body.userData.frozen){bikeControl.current=null;return;}
+  const forward=K.w?1:0, reverse=K.s?1:0;
+  const steer=(K.a?-1:0)+(K.d?1:0)+bikeControl.steer;
+  const direction=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+  const currentSpeed=body.velocity.x*direction.x+body.velocity.z*direction.z;
+  const targetSpeed=forward?5.2:reverse?-1.8:0;
+  const acceleration=forward?7:reverse?5:3.2;
+  const nextSpeed=currentSpeed+(targetSpeed-currentSpeed)*Math.min(1,acceleration*dt);
+  yaw+=steer*dt*(.9+Math.min(Math.abs(currentSpeed),4)*.18)*(currentSpeed<-.2?-1:1);
+  const heading=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+  body.velocity.x=heading.x*nextSpeed;
+  body.velocity.z=heading.z*nextSpeed;
+  body.quaternion.setFromEuler(0,yaw+Math.PI/2,0);
+  body.angularVelocity.set(0,0,0);
+  body.wakeUp();
+  for(const w of root.userData.wheels||[]) w.rotation.z-=nextSpeed*dt/.43;
+  px=body.position.x;pz=body.position.z;cy=0;
+  C.position.set(px,body.position.y+.85,pz);
+  C.rotation.set(pit,yaw,0);
+}
+
 function toggleSpawnMenu(force) {
   const panel=$("spawnPanel");
   const show=typeof force==="boolean"?force:!panel.classList.contains("show");
@@ -687,7 +754,7 @@ const hit = (x, z) => { const cl = cy > 1.5 ? 1 : 0;
 
 function say(t) { open = true; jv = [0, 0]; for (const k in K) K[k] = 0; $("t").textContent = t; $("dlg").classList.add("show"); document.exitPointerLock && document.exitPointerLock(); }
 $("ok").onclick = () => { $("dlg").classList.remove("show"); open = false; };
-function act() { if (!open && tgt) tgt.userData.f(); }
+function act() { if (bikeControl.current) { toggleBike(bikeControl.current); return; } if (!open && tgt && tgt.userData.f) tgt.userData.f(); }
 
 const K = {}; let jv = [0, 0], jt = null, jo = null, lt = null, lp = null;
 addEventListener("keydown", e => { if (open) return; const k = e.key.toLowerCase(); if (k == "e" || k == " ") { act(); e.preventDefault(); } else if (k == "f") flash(); else if (k == "g") sandboxGrab(); else if (k == "h") sandboxFreeze(); else K[k] = 1; });
@@ -715,13 +782,20 @@ const end = e => { for (const t of e.changedTouches) {
   if (t.identifier == lt) lt = null; } };
 ui.addEventListener("touchend", end); ui.addEventListener("touchcancel", end);
 $("act").addEventListener("pointerdown", e => { e.preventDefault(); act(); });
+$("rideControls").querySelectorAll("[data-ride]").forEach(button=>{
+  const action=button.dataset.ride;
+  const down=e=>{e.preventDefault();if(action==="left")bikeControl.steer=-1;else if(action==="right")bikeControl.steer=1;else if(action==="forward")K.w=1;else if(action==="brake")K.s=1;};
+  const up=e=>{e.preventDefault();if(action==="left"||action==="right")bikeControl.steer=0;else if(action==="forward")K.w=0;else if(action==="brake")K.s=0;};
+  button.addEventListener("pointerdown",down);button.addEventListener("pointerup",up);button.addEventListener("pointercancel",up);button.addEventListener("pointerleave",up);
+});
+$("rideExit").addEventListener("pointerdown",e=>{e.preventDefault();if(bikeControl.current)toggleBike(bikeControl.current);});
 addEventListener("resize", () => { R.setSize(innerWidth, innerHeight); C.aspect = innerWidth / innerHeight; C.updateProjectionMatrix(); });
 
 const RC = new THREE.Raycaster(), clk = new THREE.Clock();
 (function loop() {
   requestAnimationFrame(loop);
   const dt = Math.min(clk.getDelta(), .05);
-  if (!open && !$("spawnPanel").classList.contains("show")) {
+  if (!open && !$("spawnPanel").classList.contains("show") && !bikeControl.current) {
     let ix = (K.d ? 1 : 0) - (K.a ? 1 : 0) + jv[0], iy = (K.w ? 1 : 0) - (K.s ? 1 : 0) - jv[1];
     const n = Math.hypot(ix, iy); if (n > 1) { ix /= n; iy /= n; }
     const sp = 2.6 * dt, s = Math.sin(yaw), c = Math.cos(yaw);
@@ -736,14 +810,15 @@ const RC = new THREE.Raycaster(), clk = new THREE.Clock();
   const st = inSt(px, pz);
   if (st) cy = 3 * (1 - (px - 9) / 4); else { if (was) lvl = cy > 1.5 ? 1 : 0; cy = lvl * 3; }
   was = st;
-  C.position.set(px, cy + 1.6, pz); C.rotation.set(pit, yaw, 0);
+  if (!bikeControl.current) { C.position.set(px, cy + 1.6, pz); C.rotation.set(pit, yaw, 0); }
+  updateBikeRide(dt);
   sandboxMoveHeld(dt);
   if(!sandboxGun.held) gunBeam.visible=false;
   physicsWorld.step(1/60, dt, 3);
   syncSandboxPhysics();
   RC.setFromCamera({x:0, y:0}, C);
-  const h = RC.intersectObjects(its)[0]; tgt = h && h.distance < 2.4 ? h.object : null;
-  $("hint").textContent = tgt && !open ? "Toque em E para interagir" : "";
+  const h = RC.intersectObjects(its)[0]; tgt = h && h.distance < 3.2 ? h.object : null;
+  if (!bikeControl.current) $("hint").textContent = tgt && !open ? (tgt.userData.sandboxRoot?.userData.isBicycle ? "E para montar na bicicleta" : "Toque em E para interagir") : "";
   R.render(S, C);
 })();
 say(TXT.intro);
