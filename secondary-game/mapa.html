@@ -19,7 +19,7 @@ iframe#spriteSource{position:fixed;left:-10000px;top:0;width:240px;height:180px;
 </style>
 </head>
 <body><main>
-<header><h1>Mapa · Ambiente interno</h1><p>Mapa limpo para construção gradual. Apenas a estrutura vazia do cômodo e o personagem.</p></header>
+<header><h1>Laboratório científico</h1><p>Ambiente de pesquisa com bancadas, instrumentos de análise, armazenamento e estação de controle.</p></header>
 
 <div class="layout">
 <section class="panel"><canvas id="map" width="640" height="480" aria-label="Mapa de uma sala fechada em pixel art"></canvas></section>
@@ -27,7 +27,7 @@ iframe#spriteSource{position:fixed;left:-10000px;top:0;width:240px;height:180px;
 <h2>Movimentação</h2><small>WASD ou setas do teclado. Use os botões para mover o personagem pelo espaço vazio.</small>
 <div class="keys"><button data-move="up">▲</button><button data-move="left">◀</button><button data-move="down">▼</button><button data-move="right">▶</button></div>
 <button id="reset">Voltar ao centro</button>
-<div class="legend"><h2>Elementos do mapa</h2><div><span>Piso de madeira</span><b>01</b></div><div><span>Janela</span><b>02</b></div><div><span>Mesa e monitor</span><b>03</b></div><div><span>Estante</span><b>04</b></div><div><span>Cama</span><b>05</b></div><div><span>Porta</span><b>06</b></div></div>
+<div class="legend"><h2>Equipamentos</h2><div><span>Armários</span><b>03</b></div><div><span>Bancadas de análise</span><b>03</b></div><div><span>Microscópio e vidrarias</span><b>01</b></div><div><span>Pia de laboratório</span><b>01</b></div><div><span>Ilha experimental</span><b>01</b></div><div><span>Estação científica</span><b>01</b></div><div><span>Refrigerador</span><b>01</b></div><div><span>Assentos e iluminação</span><b>Vários</b></div></div>
 </aside></div></main>
 <script src="sprite.js"></script>
 <script>
@@ -48,16 +48,80 @@ function updateCamera(){
 }
 function room(){
  ctx.setTransform(ZOOM,0,0,ZOOM,-camera.x*ZOOM,-camera.y*ZOOM);
- // Base vazia do ambiente: somente piso e paredes.
- rect(0,0,640,480,'#211e20');
- rect(64,64,512,352,'#57483d');
- // Paredes perimetrais mantidas como estrutura inicial.
+ // Piso industrial em placas.
+ rect(0,0,640,480,'#171f28');
+ rect(64,64,512,352,'#303b43');
+ for(let x=64;x<576;x+=32){rect(x,64,1,352,'#394750')}
+ for(let y=64;y<416;y+=32){rect(64,y,512,1,'#394750')}
+ // Paredes perimetrais e entrada.
  rect(32,24,576,40,'#293847');
  rect(32,64,32,352,'#354657');
  rect(576,64,32,352,'#354657');
- rect(32,416,576,32,'#293847');
+ rect(32,416,238,32,'#293847');rect(370,416,238,32,'#293847');
+ rect(270,416,100,8,'#8da1ad');
+ drawLabObjects();
  drawPlayer();
  ctx.setTransform(1,0,0,1,0,0);
+}
+function label(t,x,y){ctx.fillStyle='#dce8ef';ctx.font='7px monospace';ctx.textAlign='center';ctx.fillText(t,x,y)}
+function drawLabObjects(){
+ // Armários altos na parede oeste, com portas e puxadores.
+ box(76,78,62,112,'#647985','#17232c');
+ for(let y=84;y<185;y+=33){rect(79,y,56,29,'#8296a1');rect(106,y+5,2,19,'#344955');rect(128,y+12,3,5,'#d0dce2')}
+ label('ARMARIOS',107,202);
+ // Bancada norte e instrumentos.
+ box(166,78,220,58,'#596f7c','#17232c');
+ rect(174,85,204,8,'#a8b7bf');
+ // microscópio
+ rect(184,99,24,5,'#d5e0e5');rect(199,91,7,17,'#bacbd3');rect(196,89,15,5,'#d5e0e5');
+ rect(194,108,24,5,'#263946');rect(204,113,4,7,'#d5e0e5');
+ // tubos de ensaio
+ for(let i=0;i<5;i++){rect(237+i*9,93,5,24,'#b9dce0');rect(237+i*9,111,5,6,'#6fa8b2');rect(236+i*9,90,7,3,'#d9e6e8')}
+ // balança
+ box(296,91,34,30,'#263744','#263744');rect(301,96,24,9,'#8cc6ca');rect(307,108,12,3,'#dbe4e8');
+ // analisador
+ box(342,91,34,32,'#344957','#26313a');rect(347,96,24,12,'#79aeb8');rect(350,111,18,4,'#c5d4da');
+ label('BANCADA DE ANALISE',276,151);
+ // Pia no canto nordeste
+ box(510,78,116,66,'#667d89','#17232c');
+ rect(520,88,96,43,'#b1c0c7');rect(526,93,84,33,'#294653');
+ rect(564,83,5,13,'#dce6e9');rect(564,81,17,4,'#dce6e9');rect(578,81,4,12,'#dce6e9');
+ label('PIA',568,157);
+ // Bancada oeste inferior: preparação de amostras
+ box(78,235,112,90,'#596f7c','#17232c');rect(84,241,100,8,'#a8b7bf');
+ box(91,258,32,38,'#263744');rect(96,263,22,20,'#81b7c1');rect(99,286,16,4,'#dce6e9');
+ box(137,258,42,38,'#748b96');rect(143,264,30,22,'#263744');rect(147,268,22,14,'#8cc6ca');
+ label('PREPARACAO',134,316);
+ // Ilha central, com instrumentos e gavetas.
+ box(228,194,188,92,'#687e89','#18242d');rect(236,201,172,8,'#c1cdd2');
+ for(let i=0;i<4;i++){rect(239+i*42,218,36,53,'#4c626e');rect(243+i*42,223,28,2,'#9eafb8');rect(243+i*42,264,28,3,'#283b46')}
+ // Equipamento de análise na ilha
+ box(246,215,39,32,'#263944');rect(251,220,29,17,'#80b6bf');rect(255,240,21,3,'#d5e0e5');
+ box(298,215,43,32,'#293e49');rect(303,220,33,18,'#8bc2c9');rect(307,241,25,3,'#d5e0e5');
+ box(354,215,48,32,'#293e49');rect(359,220,38,18,'#77aeb9');rect(363,241,30,3,'#d5e0e5');
+ label('ILHA EXPERIMENTAL',322,300);
+ // Estação de computador no lado leste
+ box(466,205,154,88,'#5c7481','#17232c');rect(476,214,134,8,'#b1c0c7');
+ box(493,228,62,42,'#17232c');rect(498,233,52,30,'#286078');
+ rect(502,255,10,2,'#9dd5db');rect(516,248,10,9,'#9dd5db');rect(530,239,10,18,'#9dd5db');rect(542,245,5,12,'#9dd5db');
+ rect(516,271,16,5,'#d0dce2');rect(508,277,32,3,'#9eafb8');
+ box(565,232,40,38,'#344b59');rect(570,237,30,20,'#83b9c1');rect(574,260,22,4,'#c7d6dc');
+ label('ESTACAO CIENTIFICA',543,304);
+ // Bancada auxiliar ao sul
+ box(220,340,218,58,'#596f7c','#17232c');rect(228,347,202,7,'#a8b7bf');
+ for(let i=0;i<4;i++){rect(238+i*48,360,35,24,'#2b414d');rect(243+i*48,365,25,13,'#7baeb8')}
+ label('BANCADA AUXILIAR',329,411);
+ // Refrigerador científico no canto sudeste
+ box(520,326,94,82,'#9aabb4','#26343d');rect(526,332,82,34,'#c3d0d5');rect(526,371,82,31,'#b3c3ca');
+ rect(595,341,4,18,'#526976');rect(595,379,4,17,'#526976');rect(531,368,72,2,'#718692');
+ label('REFRIGERADOR',567,420);
+ // Banquetas e cadeiras discretas junto às áreas de trabalho.
+ for(const [x,y] of [[202,162],[442,236],[450,365]]){
+  rect(x,y,20,16,'#435b69');rect(x+7,y+16,6,10,'#9aabb4');rect(x+2,y+25,16,3,'#344955');
+ }
+ // Luminárias lineares no teto representadas na faixa superior.
+ rect(215,46,92,5,'#d7e8ed');rect(333,46,92,5,'#d7e8ed');
+ rect(250,44,22,2,'#9bd0d8');rect(368,44,22,2,'#9bd0d8');
 }
 function drawPlayer(){
  const moving=held.size>0;
