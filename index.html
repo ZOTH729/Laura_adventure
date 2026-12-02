@@ -148,7 +148,7 @@ function physicsStaticBox(x, y, z, sx, sy, sz) {
 }
 
 // Piso externo e piso superior da casa.
-physicsStaticBox(7.5, -.22, 35, 110, .2, 155);
+physicsStaticBox(7.5, -.22, 89, 110, .2, 265);
 physicsStaticBox(6.5, 2.91, 3, 13, .18, 6);
 
 // As colisões já definidas no mapa viram obstáculos físicos.
@@ -158,8 +158,8 @@ function buildStaticPhysics() {
     if (!c.on || c.dynamic || c.physicsSkip) continue;
     const sx = Math.max(.12, c.x1-c.x0);
     const sz = Math.max(.12, c.z1-c.z0);
-    const height = c.l > 0 ? 3 : 2.2;
-    const baseY = c.l > 0 ? c.l*3 : 0;
+    const height = c.l !== 0 ? 3 : 2.2;
+    const baseY = c.l !== 0 ? c.l*3 : 0;
     physicsStaticBox((c.x0+c.x1)/2, baseY+height/2, (c.z0+c.z1)/2, sx, height, sz);
   }
 }
@@ -491,7 +491,7 @@ for (let i = 0; i < 8; i++) box(9 + i * .5, 0, 4, 9.5 + i * .5, 3 * (1 - (i + .5
 
 // ===== TERRENO EXTERNO E CERCADO =====
 // O terreno fica centralizado no mesmo eixo da casa (centro: x=7.5, z=3).
-box(-42, -.22, -42, 57, -.12, 112, 0x526b45);
+box(-42, -.22, -42, 57, -.12, 220, 0x526b45);
 
 // Caminho entre a porta da casa e a entrada do terreno.
 box(6.5, -.105, 6, 8.5, -.055, 82, 0x9b896d);
@@ -676,8 +676,18 @@ campCrate(-2,73); campCrate(18,60);
 // Rio ao fundo da clareira.
 const river = new THREE.Mesh(new THREE.PlaneGeometry(58,11), new THREE.MeshLambertMaterial({color:0x286a91, transparent:true, opacity:.94}));
 river.rotation.x = -Math.PI/2; river.position.set(7, -.095, 94); S.add(river);
-// Margens bloqueiam a travessia até existir uma ponte ou passagem definida.
-cols.push({x0:-22,z0:88,x1:36,z1:100,l:0,on:true});
+// Margens do rio deixam uma abertura central para a ponte de madeira.
+cols.push({x0:-22,z0:88,x1:4.7,z1:100,l:0,on:true});
+cols.push({x0:9.3,z0:88,x1:36,z1:100,l:0,on:true});
+// Ponte fixa: liga o acampamento ao Local 03.
+box(4.7,-.02,88,9.3,.16,100,0x765337);
+for(let z=88.4;z<100;z+=.72) box(4.72,.17,z,9.28,.25,z+.12,0x98704a);
+for(const x of [4.65,9.35]){
+  box(x,.34,88,x+.12,.48,100,0x60442c);
+  for(let z=88;z<=100;z+=2) {
+    const post=new THREE.Mesh(Cy(.09,.65,8),M(0x60442c)); post.position.set(x,.2,z); S.add(post);
+  }
+}
 for (let i=0;i<18;i++) {
   const x = -20 + i*3.2;
   const rock = new THREE.Mesh(Sp(.45 + (i%2)*.18), M(i%2 ? 0x77796d : 0x686d63));
@@ -686,6 +696,107 @@ for (let i=0;i<18;i++) {
   rock2.scale.set(1.3,.5,.8); rock2.position.set(x+.8,-.02,100-(i%3)*.5); S.add(rock2);
 }
 
+
+// ===== LOCAL 03: REGIÃO SELVAGEM, CABANA E LABORATÓRIO =====
+// Trilha principal depois da ponte.
+box(6.35,-.105,100,7.65,-.055,149,0x9b896d);
+box(6.8,-.105,149,8.2,-.055,160,0x9b896d);
+
+// Clareira e floresta ao redor da cabana.
+forestBand(-42,-22,112,218,4.5,false);
+forestBand(32,56,112,218,4.5,false);
+forestBand(-22,32,212,219,4.8,false);
+forestBand(-22,-15,108,212,4.8,false);
+forestBand(30,32,108,212,4.8,false);
+forestBand(-22,32,112,125,4.8,true);
+forestBand(-22,32,184,210,4.8,true);
+
+// Córrego natural na parte norte da região.
+const creek = new THREE.Mesh(new THREE.PlaneGeometry(48,4.5),new THREE.MeshLambertMaterial({color:0x347d9b,transparent:true,opacity:.92}));
+creek.rotation.x=-Math.PI/2; creek.position.set(7,-.105,132); S.add(creek);
+for(let i=0;i<16;i++){
+  const stone=new THREE.Mesh(Sp(.35+(i%3)*.08),M(0x77796d));
+  stone.scale.set(1.5,.55,.8); stone.position.set(-16+i*3.05,-.02,129.2+(i%2)*.45); S.add(stone);
+}
+
+// Clareira central e cabana.
+box(-1,-.13,145,16,-.08,168,0x657b4c);
+fl(0,148,15,164,0,0x80664a);
+box(-.3,0,147.7,15.3,2.8,148.15,0x76583d);
+box(-.3,0,163.85,5.7,2.8,164.15,0x76583d);
+box(9.2,0,163.85,15.3,2.8,164.15,0x76583d);
+box(-.3,0,148,0,2.8,164,0x76583d);
+box(15,0,148,15.3,2.8,164,0x76583d);
+box(-.8,2.8,147.5,7.5,3.15,164.5,0x493b31);
+box(7.5,2.8,147.5,15.8,3.15,164.5,0x493b31);
+// Telhado em duas águas, varanda e degraus.
+const cabinRoofA=new THREE.Mesh(new THREE.BoxGeometry(8.8,.22,17),M(0x554638)); cabinRoofA.position.set(3.2,3.25,156); cabinRoofA.rotation.z=-.34; S.add(cabinRoofA);
+const cabinRoofB=new THREE.Mesh(new THREE.BoxGeometry(8.8,.22,17),M(0x554638)); cabinRoofB.position.set(11.8,3.25,156); cabinRoofB.rotation.z=.34; S.add(cabinRoofB);
+box(3.5,-.02,164,11.5,.12,167,0x98704a);
+for(let i=0;i<4;i++) box(6.1,-.12+i*.035,164.5+i*.55,8.9,-.02+i*.035,165+i*.55,0x806044);
+// Janelas.
+for(const x of [2.1,12.1]){
+  const win=new THREE.Mesh(Bx(1.65,1.05,.08),M(0x79a8b1)); win.position.set(x,1.55,147.62); S.add(win);
+  const frame=new THREE.Mesh(Bx(1.85,1.2,.12),M(0x4d392b)); frame.position.set(x,1.55,147.55); S.add(frame); frame.userData.f=()=>say("Janela da cabana."); its.push(frame);
+}
+// Mobiliário visível e interativo.
+const cabinFurniture=[
+  [-.2,.5,150.2,2.2,.8,1.1,0x765337],
+  [10.2,.45,150.4,2.1,.9,1.1,0x8b7354],
+  [2.1,.5,160.5,1.8,.9,1.1,0x765337],
+  [11.4,.5,160.3,1.4,.9,1.1,0x765337]
+];
+for(const [x,y,z,w,h,d,color] of cabinFurniture){
+  const item=new THREE.Mesh(Bx(w,h,d),M(color)); item.position.set(x+w/2,y,z); S.add(item);
+  item.userData.f=()=>say("Móvel da cabana. A manipulação física pode ser feita com a Physics Gun quando o objeto estiver habilitado.");
+  its.push(item);
+}
+// Porta frontal interativa.
+const cabinDoorMesh=new THREE.Mesh(Bx(2.1,2.55,.16),M(0x563b29)); cabinDoorMesh.position.set(7.5,1.27,163.9); S.add(cabinDoorMesh);
+const cabinDoorCollider={x0:6.45,z0:163.78,x1:8.55,z1:164.02,l:0,on:true}; cols.push(cabinDoorCollider);
+cabinDoorMesh.userData.f=()=>{cabinDoorCollider.on=!cabinDoorCollider.on;cabinDoorMesh.visible=cabinDoorCollider.on; say(cabinDoorCollider.on?"Porta fechada.":"Porta aberta.");}; its.push(cabinDoorMesh);
+
+// Acesso ao subsolo: interação transporta o jogador para a sala de escadas subterrânea.
+const hatch=new THREE.Mesh(Bx(1.5,.12,1.5),M(0x4a4034)); hatch.position.set(7.5,.08,159.2); S.add(hatch);
+hatch.userData.f=()=>{basementMode=true;lvl=-1;cy=-3;px=7.5;pz=177;yaw=0;pit=0;say("Laboratório subterrâneo. Explore os setores e use o painel da escada para retornar à cabana.");}; its.push(hatch);
+
+// Estrutura subterrânea no nível -1.
+physicsStaticBox(7.5,-3.22,180,38,.2,42);
+fl(-11,169,26,191,-3,0x39464b);
+wl(-11,169,26,169,-1,0x56636a);
+wl(-11,169,-11,191,-1,0x56636a);
+wl(26,169,26,191,-1,0x56636a);
+wl(-11,191,26,191,-1,0x56636a);
+wl(7,169,7,177,-1,0x56636a);
+wl(7,183,7,191,-1,0x56636a);
+wl(7,177,17,177,-1,0x56636a);
+wl(17,177,17,191,-1,0x56636a);
+// Divisórias e portas de passagem do laboratório.
+wl(-11,179,-1,179,-1,0x56636a);
+wl(-1,169,-1,179,-1,0x56636a);
+wl(-1,183,7,183,-1,0x56636a);
+wl(17,184,26,184,-1,0x56636a);
+// Bancadas, consoles, arquivo e depósito.
+function labDesk(x,z,w,color=0x596b70){
+  const top=new THREE.Mesh(Bx(w,.16,1.1),M(color)); top.position.set(x,-1.95,z); S.add(top);
+  for(const dx of [-w*.38,w*.38]){
+    const leg=new THREE.Mesh(Bx(.12,1.9,.12),M(0x303b40)); leg.position.set(x+dx,-2.95,z); S.add(leg);
+  }
+  top.userData.f=()=>say("Bancada de pesquisa. Equipamentos e documentos podem ser examinados."); its.push(top);
+}
+labDesk(-5,173,8); labDesk(1,173,7); labDesk(21,172,7);
+for(let i=0;i<4;i++){
+  const monitor=new THREE.Mesh(Bx(1.35,.9,.16),M(0x18343b)); monitor.position.set(-7+i*3,-1.35,173.1); S.add(monitor);
+  monitor.userData.f=()=>say("Terminal do laboratório: sistema local sem conexão."); its.push(monitor);
+}
+for(let i=0;i<5;i++){
+  const cabinet=new THREE.Mesh(Bx(1.15,2.1,.85),M(0x59636a)); cabinet.position.set(-8+i*2.1,-1.95,187.5); S.add(cabinet);
+  cabinet.userData.f=()=>say("Arquivo de pesquisa. Gavetas ainda sem conteúdo."); its.push(cabinet);
+}
+const observationGlass=new THREE.Mesh(Bx(.12,2.5,5.5),new THREE.MeshBasicMaterial({color:0x6da5b1,transparent:true,opacity:.28}));
+observationGlass.position.set(16.9,-1.5,180.5); S.add(observationGlass);
+const returnPanel=new THREE.Mesh(Bx(.45,.55,.12),M(0x3b8c75)); returnPanel.position.set(7.5,-1.55,170.2); S.add(returnPanel);
+returnPanel.userData.f=()=>{basementMode=false;lvl=0;cy=0;px=7.5;pz=159.2;yaw=Math.PI;pit=0;say("Você retornou à cabana.");}; its.push(returnPanel);
 wl(0, 0, 13, 0, 1); wl(0, 0, 0, 6, 1); wl(13, 0, 13, 6, 1); wl(0, 6, 13, 6, 1);
 wl(0, 4, 1.5, 4, 1); wl(2.5, 4, 5.5, 4, 1); wl(6.5, 4, 8.3, 4, 1); wl(9.3, 4, 13, 4, 2);
 wl(4, 0, 4, 4, 1); wl(8, 0, 8, 4, 1);
@@ -753,9 +864,9 @@ ob(13.9, 5, 14.7, 5.8, 0, a => { a(Cy(.22, .4, 16), 0x8a4b2a, 0, .2, 0); a(Sp(.3
 
 initSandboxPhysics();
 
-let px = 3, pz = 2.5, yaw = 0, pit = 0, lvl = 1, cy = 3, was = false, open = false, tgt = null;
+let px = 3, pz = 2.5, yaw = 0, pit = 0, lvl = 1, cy = 3, was = false, open = false, tgt = null, basementMode = false;
 const inSt = (x, z) => x > 9 && x < 13 && z > 4 && z < 6;
-const hit = (x, z) => { const cl = cy > 1.5 ? 1 : 0;
+const hit = (x, z) => { const cl = cy < -1.5 ? -1 : (cy > 1.5 ? 1 : 0);
   return cols.some(w => w.on && (w.l == 2 || w.l == cl) && x > w.x0 - .25 && x < w.x1 + .25 && z > w.z0 - .25 && z < w.z1 + .25); };
 
 function say(t) { open = true; jv = [0, 0]; for (const k in K) K[k] = 0; $("t").textContent = t; $("dlg").classList.add("show"); document.exitPointerLock && document.exitPointerLock(); }
@@ -829,7 +940,8 @@ const RC = new THREE.Raycaster(), clk = new THREE.Clock();
     if (!d.open && !d.on && Math.abs(d.a) < .08 && !(px > d.x0 - .4 && px < d.x1 + .4 && pz > d.z0 - .4 && pz < d.z1 + .4)) d.on = true;
   }
   const st = inSt(px, pz);
-  if (st) cy = 3 * (1 - (px - 9) / 4); else { if (was) lvl = cy > 1.5 ? 1 : 0; cy = lvl * 3; }
+  if (basementMode) cy = -3;
+  else if (st) cy = 3 * (1 - (px - 9) / 4); else { if (was) lvl = cy > 1.5 ? 1 : 0; cy = lvl * 3; }
   was = st;
   if (!bikeControl.current) { C.position.set(px, cy + 1.6, pz); C.rotation.set(pit, yaw, 0); }
   updateBikeRide(dt);
