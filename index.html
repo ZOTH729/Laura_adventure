@@ -37,13 +37,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#120c18;font-family:"T
 const TXT = {
  intro: "Você acorda num quarto desconhecido. Ache a saída da casa.\n\nCelular: arraste na metade esquerda para andar e na direita para olhar. O botão E interage.\nPC: WASD para andar, mouse para olhar (clique na tela), E para interagir, F liga e desliga a lanterna.\nAs luzes dos cômodos ligam nos interruptores das paredes.",
  mesa: "Um bilhete sobre a mesa:\n“Tranquei o Quarto 2. A chave ficou no banheiro.”\n— Fernando",
- q2: "Trancada. Fernando trancou este quarto.",
- q2ok: "A chave girou. A porta do Quarto 2 se abriu.",
+ q2: "A porta do Quarto 2 está destrancada.",
+ q2ok: "A porta do Quarto 2 se abriu.",
  armario: "Você abriu o armário e achou uma chave.",
  vazio: "Não tem mais nada aqui.",
  gaveta: "Dentro da gaveta tem a chave da porta da rua.",
- rua: "Trancada. Falta a chave.",
- fim: "A chave girou e a porta da rua se abriu.",
+ rua: "A porta da rua está destrancada.",
+ fim: "A porta da rua se abriu.",
  cama: "A cama está desarrumada. Alguém dormiu aqui.",
  banheira: "A banheira está seca.",
  geladeira: "A geladeira está vazia.",
@@ -321,13 +321,13 @@ wl(4, 0, 4, 4, 1); wl(8, 0, 8, 4, 1);
 wl(0, 0, 15, 0, 0); wl(0, 0, 0, 6, 0); wl(15, 0, 15, 6, 0); wl(0, 6, 6, 6, 0); wl(7, 6, 15, 6, 0);
 wl(5, 0, 5, 2, 0); wl(5, 3.2, 5, 6, 0); wl(9, 4, 9, 6, 0);
 
-const hud = () => $("inv").textContent = (inv.q2 ? "🗝️ Quarto 2  " : "") + (inv.rua ? "🗝️ Rua" : "");
+const hud = () => $("inv").textContent = "";
 dr(1.5, 4, 2.5, 4, 1, 1);
-dr(5.5, 4, 6.5, 4, 1, -1, o => { if (inv.q2) { o.lock = null; say(TXT.q2ok); return true; } say(TXT.q2); return false; });
+dr(5.5, 4, 6.5, 4, 1, -1);
 dr(8.3, 4, 9.3, 4, 1, -1); dr(5, 2, 5, 3.2, 0, 1);
 room("q1", 2, 2, 1, true); room("q2", 6, 2, 1, false); room("ba", 10.5, 2, 1, false); room("co", 4.5, 5, 1, false); room("ck", 2.5, 3, 0, false); room("sl", 10, 3, 0, false);
 sw("q1", 3, 3, 3.87, .2, .06); sw("q2", 7, 3, 3.87, .2, .06); sw("ba", 8.13, 3, 3, .06, .2); sw("co", 4, 3, 5.88, .2, .06); sw("ck", 4.87, 0, 4.5, .06, .2); sw("sl", 5.13, 0, 4.5, .06, .2);
-dr(6, 6, 7, 6, 0, -1, o => { if (inv.rua) { o.lock = null; say(TXT.fim); return true; } say(TXT.rua); return false; });
+dr(6, 6, 7, 6, 0, -1);
 ob(.2, 1.6, 1.3, 3.7, 1, (a, w, d) => {
   [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(p => a(Cy(.05, .25), 0x5a3a22, p[0] * (w / 2 - .06), .125, p[1] * (d / 2 - .06)));
   a(Bx(w, .18, d), 0x7a5230, 0, .34, 0);
@@ -347,12 +347,12 @@ ob(2.5, .2, 3.7, 1, 1, (a, w, d) => {
 ob(6, .2, 7.2, .9, 1, (a, w, d) => {
   a(Bx(w, .9, d), 0x6d4c2f, 0, .45, 0); a(Bx(w + .04, .04, d + .04), 0x8b6a45, 0, .92, 0);
   [.2, .47, .74].forEach(y => { a(Bx(w - .12, .22, .02), 0x8b6a45, 0, y, d / 2 + .005); a(Sp(.03), 0xd4b060, 0, y, d / 2 + .03); });
-}, () => { if (!inv.rua) { inv.rua = 1; hud(); say(TXT.gaveta); } else say(TXT.vazio); });
+}, () => say(TXT.vazio));
 ob(11.5, .2, 12.8, 1, 1, (a, w, d) => {
   a(Bx(w, .85, d), 0xeeeeee, 0, .425, 0); a(Bx(w + .04, .05, d + .04), 0xcfd8dc, 0, .875, 0);
   a(Cy(.22, .04), 0xbfd8e8, 0, .92, 0); a(Cy(.02, .22), 0x999999, 0, 1.02, -.2); a(Bx(.03, .03, .14), 0x999999, 0, 1.13, -.13);
   [-.31, .31].forEach(x => { a(Bx(.58, .7, .02), 0xdde3e6, x, .43, d / 2 + .005); a(Sp(.03), 0x888888, x * .55, .5, d / 2 + .03); });
-}, () => { if (!inv.q2) { inv.q2 = 1; hud(); say(TXT.armario); } else say(TXT.vazio); });
+}, () => say(TXT.armario));
 ob(9, .2, 10.2, 1.2, 1, (a, w, d) => {
   const r = d / 2, bw = w - d;
   a(Bx(bw, .5, d), 0xf5f5f5, 0, .3, 0); a(Cy(r, .5, 24), 0xf5f5f5, -bw / 2, .3, 0); a(Cy(r, .5, 24), 0xf5f5f5, bw / 2, .3, 0);
