@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Personagem — Pixel Art 2D</title>
+<title>Personagem — Sala de teste 2D</title>
 <style>
 :root{color-scheme:dark;--bg:#090d15;--panel:#111a28;--line:#26364b;--text:#e5edf8;--muted:#91a2b9;--accent:#638bd2}
 *{box-sizing:border-box}
@@ -13,7 +13,7 @@ header{margin-bottom:20px}h1{font-size:clamp(22px,4vw,32px);margin:0 0 6px}p{col
 .layout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(240px,.7fr);gap:16px}
 .panel{background:#111a28eF;border:1px solid var(--line);border-radius:14px;padding:18px}
 .stage{min-height:390px;display:grid;place-items:center;position:relative;overflow:hidden;border-radius:10px;background-color:#141c29;background-image:linear-gradient(45deg,#1a2636 25%,transparent 25%),linear-gradient(-45deg,#1a2636 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#1a2636 75%),linear-gradient(-45deg,transparent 75%,#1a2636 75%);background-size:24px 24px;background-position:0 0,0 12px,12px -12px,-12px 0}
-canvas{width:192px;height:288px;image-rendering:pixelated;image-rendering:crisp-edges}
+canvas{width:min(640px,100%);height:auto;aspect-ratio:4/3;image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 .name{text-align:center;margin-top:12px;font-weight:650;letter-spacing:.08em}
 .controls{display:grid;gap:14px}
 h2{font-size:13px;text-transform:uppercase;letter-spacing:.12em;color:#aabbd1;margin:0 0 10px}
@@ -37,9 +37,9 @@ footer{margin-top:16px;color:var(--muted);font-size:12px}
 </header>
 <div class="layout">
 <section class="panel">
-<div class="stage"><canvas id="sprite" width="32" height="48" aria-label="Personagem pixel art"></canvas></div>
+<div class="stage"><canvas id="sprite" width="320" height="240" aria-label="Sala fechada com personagem pixel art"></canvas></div>
 <div class="name">EXPLORADOR · MODELO 01</div>
-<p class="small" style="text-align:center;margin-top:6px">Prévia ampliada · resolução-base 32 × 48 px</p>
+<p class="small" style="text-align:center;margin-top:6px">Sala de teste · personagem com sprite-base de 32 × 48 px</p>
 </section>
 <aside class="panel controls">
 <section>
@@ -65,7 +65,7 @@ footer{margin-top:16px;color:var(--muted);font-size:12px}
 </section>
 </aside>
 </div>
-<footer>Conceito visual provisório: cabelo comprido, jaqueta escura, representação neutra. Os quadros são desenhados em Canvas usando pixels inteiros.</footer>
+<footer>Ambiente de teste: sala fechada com piso, paredes, porta, tapete, mesa e estante. Projeto em Canvas 2D, sem dependências externas.</footer>
 </main>
 <script>
 (() => {
@@ -73,9 +73,9 @@ const canvas=document.getElementById('sprite'),ctx=canvas.getContext('2d');
 ctx.imageSmoothingEnabled=false;
 let dir='down',moving=false,frame=0,last=0;
 const C={hair:'#29211f',hairHi:'#49342d',skin:'#bd8b70',skinShade:'#996c59',jacket:'#202b3b',jacketHi:'#34465d',jacketLine:'#718096',pants:'#30343c',pantsHi:'#454b56',boot:'#171a20',eye:'#292321',shadow:'#080b10'};
-function px(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+function px(x,y,w,h,c){sctx.fillStyle=c;sctx.fillRect(x,y,w,h)}
 function draw(){
-ctx.clearRect(0,0,32,48);
+sctx.clearRect(0,0,32,48);
 const step=moving?(frame%2?1:-1):0;
 const bob=moving&&frame%2?0:0;
 // sombra
@@ -92,7 +92,7 @@ if(dir==='left'||dir==='right'){
 }
 // Vistas laterais usam um único desenho-base voltado para a esquerda.
 const sideView = dir==='left'||dir==='right';
-if(sideView && dir==='right'){ctx.save();ctx.translate(32,0);ctx.scale(-1,1)}
+if(sideView && dir==='right'){sctx.save();sctx.translate(32,0);sctx.scale(-1,1)}
 // cabelo comprido e cabeça
 if(dir==='up'){
  px(9,5,14,15,C.hair);px(7,9,3,19,C.hair);px(22,9,3,19,C.hair);
@@ -130,7 +130,76 @@ px(5,29+step,3,7,C.jacket);px(24,29-step,3,7,C.jacket);
 px(5,35+step,3,3,C.skin);px(24,35-step,3,3,C.skin);
 if(sideView && dir==='right')ctx.restore();
 }
-function loop(t){if(t-last>170){if(moving)frame++;last=t;draw()}requestAnimationFrame(loop)}
+
+function block(x,y,w,h,color,edge='#101820'){
+ ctx.fillStyle=edge;ctx.fillRect(x-1,y-1,w+2,h+2);
+ ctx.fillStyle=color;ctx.fillRect(x,y,w,h);
+}
+function renderRoom(){
+ // Piso interno em placas de madeira.
+ ctx.fillStyle='#3b302b';ctx.fillRect(0,0,320,240);
+ for(let y=28;y<212;y+=16){
+  for(let x=28;x<292;x+=32){
+   ctx.fillStyle=((x/32+y/16)%2===0)?'#705746':'#654d3d';
+   ctx.fillRect(x,y,30,14);
+   ctx.fillStyle='#8a6a50';ctx.fillRect(x+2,y+2,25,1);
+  }
+ }
+ // Paredes perimetrais: sala completamente fechada.
+ block(16,12,288,16,'#293847','#111923');
+ block(16,28,12,184,'#354657','#111923');
+ block(292,28,12,184,'#354657','#111923');
+ // Parede inferior com vão de porta e batente.
+ block(16,200,112,16,'#293847','#111923');
+ block(192,200,112,16,'#293847','#111923');
+ block(128,200,64,4,'#8c704e','#111923');
+ ctx.fillStyle='#a9875d';ctx.fillRect(132,204,56,2);
+ // Rodapé.
+ ctx.fillStyle='#9a7958';ctx.fillRect(29,31,3,166);ctx.fillRect(288,31,3,166);
+ // Janela na parede superior.
+ block(124,14,54,12,'#182b3b','#101820');
+ ctx.fillStyle='#79a6b8';ctx.fillRect(128,16,22,8);ctx.fillRect(152,16,22,8);
+ ctx.fillStyle='#263c50';ctx.fillRect(149,16,2,8);
+ // Tapete central.
+ block(91,82,138,82,'#46394a','#211d2b');
+ ctx.fillStyle='#746078';ctx.fillRect(96,87,128,72);
+ ctx.strokeStyle='#b18a9a';ctx.lineWidth=2;ctx.strokeRect(102,93,116,60);
+ // Mesa e monitor no canto superior esquerdo.
+ block(43,43,67,25,'#503c30','#211b18');
+ ctx.fillStyle='#8a674a';ctx.fillRect(47,47,59,17);
+ block(63,36,28,15,'#202a34','#111820');
+ ctx.fillStyle='#5c91a2';ctx.fillRect(66,39,22,9);
+ // Estante à direita.
+ block(247,42,31,78,'#443126','#1b1714');
+ for(let y=48;y<112;y+=20){
+  ctx.fillStyle='#98714e';ctx.fillRect(251,y,23,3);
+  ctx.fillStyle=['#6d7781','#8b594b','#b18a56'][Math.floor(y/20)%3];ctx.fillRect(253,y-7,7,7);
+  ctx.fillStyle='#566d62';ctx.fillRect(263,y-5,8,5);
+ }
+ // Cama/sofá na parte inferior esquerda.
+ block(43,143,42,43,'#242f3e','#111820');
+ ctx.fillStyle='#687b8d';ctx.fillRect(47,147,34,34);
+ ctx.fillStyle='#a4aab0';ctx.fillRect(49,149,13,10);
+ // Luminária e detalhe decorativo.
+ ctx.fillStyle='#d0ad70';ctx.fillRect(270,151,8,8);ctx.fillRect(273,159,2,10);
+ // Personagem desenhado por cima do cenário.
+ ctx.drawImage(spriteCanvas,playerX,playerY);
+ // Placa de identificação da porta.
+ ctx.fillStyle='#d4bd91';ctx.font='7px monospace';ctx.textAlign='center';ctx.fillText('SAÍDA',160,195);
+}
+function movePlayer(){
+ let dx=0,dy=0;
+ if(held.has('ArrowLeft')||held.has('a'))dx--;
+ if(held.has('ArrowRight')||held.has('d'))dx++;
+ if(held.has('ArrowUp')||held.has('w'))dy--;
+ if(held.has('ArrowDown')||held.has('s'))dy++;
+ if(dx||dy){
+  const speed=1.7,scale=(dx&&dy)?0.7071:1;
+  playerX=Math.max(31,Math.min(257,playerX+dx*speed*scale));
+  playerY=Math.max(30,Math.min(151,playerY+dy*speed*scale));
+ }
+}
+\nfunction loop(t){movePlayer();if(t-last>170){if(moving)frame++;last=t;draw()}requestAnimationFrame(loop)}
 draw();requestAnimationFrame(loop);
 const buttons=[...document.querySelectorAll('[data-dir]')];
 function setDir(d){dir=d;buttons.forEach(b=>b.classList.toggle('active',b.dataset.dir===d));draw()}
