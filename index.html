@@ -35,6 +35,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#120c18;font-family:"T
 <button id="fl" style="position:fixed;right:34px;bottom:calc(126px + env(safe-area-inset-bottom,0px));width:56px;height:56px;border-radius:50%;border:0;font-size:1.3rem;opacity:.85;touch-action:none">🔦</button>
 <div id="dlg"><div class="box"><p id="t"></p><button id="ok">OK</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cannon.js/0.6.2/cannon.min.js"></script>
 <script>
 // ===== TEXTOS (edite aqui) =====
 const TXT = {
@@ -69,6 +70,88 @@ const M = c => new THREE.MeshLambertMaterial({color:c});
 const cols = [], its = [], inv = {}, sandboxTargets = [];
 const sandboxGun = {held:null, distance:3.5};
 
+// ===== FÍSICA SANDBOX (Cannon.js) =====
+const physicsWorld = new CANNON.World();
+physicsWorld.gravity.set(0, -9.82, 0);
+physicsWorld.broadphase = new CANNON.NaiveBroadphase();
+physicsWorld.solver.iterations = 10;
+physicsWorld.allowSleep = true;
+const physicsMaterial = new CANNON.Material("sandbox");
+physicsWorld.defaultContactMaterial.friction = .58;
+physicsWorld.defaultContactMaterial.restitution = .08;
+const physicsBodies = [];
+
+function physicsStaticBox(x, y, z, sx, sy, sz) {
+  const body = new CANNON.Body({mass:0, material:physicsMaterial});
+  body.addShape(new CANNON.Box(new CANNON.Vec3(Math.max(.025,sx/2), Math.max(.025,sy/2), Math.max(.025,sz/2))));
+  body.position.set(x,y,z);
+  physicsWorld.addBody(body);
+  return body;
+}
+
+// Piso externo e piso superior da casa.
+physicsStaticBox(7.5, -.22, 35, 110, .2, 155);
+physicsStaticBox(6.5, 2.91, 3, 13, .18, 6);
+
+// As colisões já definidas no mapa viram obstáculos físicos.
+// Colisores marcados como dinâmicos serão criados separadamente.
+function buildStaticPhysics() {
+  for (const c of cols) {
+    if (!c.on || c.dynamic || c.physicsSkip) continue;
+    const sx = Math.max(.12, c.x1-c.x0);
+    const sz = Math.max(.12, c.z1-c.z0);
+    const height = c.l > 0 ? 3 : 2.2;
+    const baseY = c.l > 0 ? c.l*3 : 0;
+    physicsStaticBox((c.x0+c.x1)/2, baseY+height/2, (c.z0+c.z1)/2, sx, height, sz);
+  }
+}
+
+function addSandboxBody(root, collider, height, mass) {
+  const body = new CANNON.Body({
+    mass: mass || 5,
+    material: physicsMaterial,
+    linearDamping: .12,
+    angularDamping: .35,
+    allowSleep: true
+  });
+  body.addShape(new CANNON.Box(new CANNON.Vec3(
+    Math.max(.12,(collider.x1-collider.x0)/2),
+    height/2,
+    Math.max(.12,(collider.z1-collider.z0)/2)
+  )));
+  body.position.set(root.position.x, root.position.y+height/2, root.position.z);
+  body.userData = {root, collider, height};
+  physicsWorld.addBody(body);
+  physicsBodies.push(body);
+  root.userData.physicsBody = body;
+  return body;
+}
+
+function initSandboxPhysics() {
+  buildStaticPhysics();
+  for (const root of sandboxTargets) {
+    const collider = root.userData.sandboxCollider;
+    if (collider && !root.userData.physicsBody) {
+      addSandboxBody(root, collider, root.userData.physicsHeight || 1.8, 5);
+    }
+  }
+}
+
+function syncSandboxPhysics() {
+  for (const body of physicsBodies) {
+    const data = body.userData;
+    const root = data.root, collider = data.collider, h = data.height;
+    if (body.type !== CANNON.Body.KINEMATIC) {
+      root.position.set(body.position.x, body.position.y-h/2, body.position.z);
+      root.quaternion.set(body.quaternion.x, body.quaternion.y, body.quaternion.z, body.quaternion.w);
+    }
+    const halfX = (collider.x1-collider.x0)/2;
+    const halfZ = (collider.z1-collider.z0)/2;
+    collider.x0 = body.position.x-halfX; collider.x1 = body.position.x+halfX;
+    collider.z0 = body.position.z-halfZ; collider.z1 = body.position.z+halfZ;
+  }
+}
+
 function box(x0, y0, z0, x1, y1, z1, c) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), M(c));
   m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); S.add(m); return m;
@@ -95,8 +178,9 @@ function ob(x0, z0, x1, z1, l, b, f) {
   const g = new THREE.Group(); g.position.set((x0 + x1) / 2, l * 3, (z0 + z1) / 2); S.add(g);
   const a = (geo, c, x, y, z, r, s) => { const m = new THREE.Mesh(geo, M(c)); m.position.set(x, y, z); if (r) m.rotation.set(r[0], r[1], r[2]); if (s) m.scale.set(s[0], s[1], s[2]); g.add(m); if (f) { m.userData.f = f; its.push(m); } return m; };
   b(a, x1 - x0, z1 - z0);
-  const collider = {x0, z0, x1, z1, l, on:true};
+  const collider = {x0, z0, x1, z1, l, on:true, dynamic:true};
   cols.push(collider);
+  g.userData.physicsHeight = 1.8;
   g.userData.sandboxRoot = g; g.userData.sandboxCollider = collider;
   g.traverse(q => { if (q.isMesh) q.userData.sandboxRoot = g; });
   sandboxTargets.push(g);
@@ -106,24 +190,51 @@ function use(o) { if (o.lock && !o.lock(o)) return; o.open = !o.open; o.t = o.op
 // Physics Gun: pega e mantém objetos móveis à frente da câmera.
 const sandboxRay = new THREE.Raycaster();
 function sandboxGrab() {
-  if (sandboxGun.held) { sandboxGun.held = null; $("pg").textContent = "🧲 PEGAR"; $("pg").classList.remove("active"); return; }
+  if (sandboxGun.held) {
+    const body = sandboxGun.held.root.userData.physicsBody;
+    if (body) {
+      body.type = CANNON.Body.DYNAMIC;
+      body.mass = 5;
+      body.updateMassProperties();
+      body.velocity.setZero(); body.angularVelocity.setZero();
+      body.wakeUp();
+    }
+    sandboxGun.held = null;
+    $("pg").textContent = "🧲 PEGAR";
+    $("pg").classList.remove("active");
+    return;
+  }
   sandboxRay.setFromCamera({x:0,y:0}, C);
   const hits = sandboxRay.intersectObjects(S.children, true);
   const hitObject = hits.find(h => h.object && h.object.isMesh);
   const root = hitObject && hitObject.object.userData.sandboxRoot;
-  if (!root || !root.userData.sandboxCollider) { $("hint").textContent = "Mire em um móvel ou objeto que possa ser movido"; return; }
-  const collider = root.userData.sandboxCollider;
-  sandboxGun.held = {root, collider, origin:root.position.clone(), bounds:{x0:collider.x0,z0:collider.z0,x1:collider.x1,z1:collider.z1}};
+  if (!root || !root.userData.sandboxCollider || !root.userData.physicsBody) {
+    $("hint").textContent = "Mire em um móvel ou objeto que possa ser movido";
+    return;
+  }
+  const body = root.userData.physicsBody;
+  body.type = CANNON.Body.KINEMATIC;
+  body.updateMassProperties();
+  body.velocity.setZero(); body.angularVelocity.setZero();
+  sandboxGun.held = {root, body};
   sandboxGun.distance = Math.max(1.8, Math.min(7, hitObject.distance));
-  $("pg").textContent = "SOLTAR"; $("pg").classList.add("active");
+  $("pg").textContent = "SOLTAR";
+  $("pg").classList.add("active");
 }
 function sandboxMoveHeld(dt) {
-  const held = sandboxGun.held; if (!held) return;
-  const target = new THREE.Vector3(0,0,-sandboxGun.distance).applyQuaternion(C.quaternion).add(C.position);
-  held.root.position.lerp(target, Math.min(1,dt*12));
-  const dx = held.root.position.x - held.origin.x, dz = held.root.position.z - held.origin.z;
-  held.collider.x0 = held.bounds.x0 + dx; held.collider.x1 = held.bounds.x1 + dx;
-  held.collider.z0 = held.bounds.z0 + dz; held.collider.z1 = held.bounds.z1 + dz;
+  const held = sandboxGun.held;
+  if (!held) return;
+  const target = new THREE.Vector3(0,0,-sandboxGun.distance)
+    .applyQuaternion(C.quaternion).add(C.position);
+  const body = held.body;
+  const h = body.userData.height;
+  const next = new CANNON.Vec3(target.x, target.y+h/2, target.z);
+  const alpha = Math.min(1,dt*12);
+  body.position.x += (next.x-body.position.x)*alpha;
+  body.position.y += (next.y-body.position.y)*alpha;
+  body.position.z += (next.z-body.position.z)*alpha;
+  body.velocity.setZero();
+  body.angularVelocity.setZero();
 }
 function dr(x0, z0, x1, z1, l, s, lock) {
   const h = z0 == z1, len = h ? x1 - x0 : z1 - z0, g = new THREE.Group(), a = h ? [x0, z0 - .1, x1, z1 + .1] : [x0 - .1, z0, x1 + .1, z1];
@@ -330,7 +441,8 @@ function campCrate(x,z) {
   const g = new THREE.Group(); g.position.set(x,0,z); S.add(g);
   const crate = new THREE.Mesh(Bx(1.05,.85,.9), M(0x765337)); crate.position.y=.42; g.add(crate);
   const slat = new THREE.Mesh(Bx(1.08,.09,.94), M(0x98704a)); slat.position.y=.87; g.add(slat);
-  const collider = {x0:x-.54,z0:z-.47,x1:x+.54,z1:z+.47,l:0,on:true}; cols.push(collider);
+  const collider = {x0:x-.54,z0:z-.47,x1:x+.54,z1:z+.47,l:0,on:true,dynamic:true}; cols.push(collider);
+  g.userData.physicsHeight=.9;
   g.userData.sandboxRoot=g; g.userData.sandboxCollider=collider;
   g.traverse(q=>{if(q.isMesh)q.userData.sandboxRoot=g;}); sandboxTargets.push(g);
 }
@@ -414,6 +526,8 @@ ob(7, .3, 10, 1.3, 0, (a, w, d) => {
 const rug = new THREE.Mesh(Cy(1.6, .02, 40), M(0xa84a5a)); rug.position.set(10, .01, 3.2); S.add(rug);
 ob(13.9, 5, 14.7, 5.8, 0, a => { a(Cy(.22, .4, 16), 0x8a4b2a, 0, .2, 0); a(Sp(.32), 0x3f8f4a, 0, .7, 0, 0, [1, 1.1, 1]); a(Sp(.2), 0x4faa5a, .12, .95, .05); }, () => say(TXT.planta));
 
+initSandboxPhysics();
+
 let px = 3, pz = 2.5, yaw = 0, pit = 0, lvl = 1, cy = 3, was = false, open = false, tgt = null;
 const inSt = (x, z) => x > 9 && x < 13 && z > 4 && z < 6;
 const hit = (x, z) => { const cl = cy > 1.5 ? 1 : 0;
@@ -471,6 +585,8 @@ const RC = new THREE.Raycaster(), clk = new THREE.Clock();
   was = st;
   C.position.set(px, cy + 1.6, pz); C.rotation.set(pit, yaw, 0);
   sandboxMoveHeld(dt);
+  physicsWorld.step(1/60, dt, 3);
+  syncSandboxPhysics();
   RC.setFromCamera({x:0, y:0}, C);
   const h = RC.intersectObjects(its)[0]; tgt = h && h.distance < 2.4 ? h.object : null;
   $("hint").textContent = tgt && !open ? "Toque em E para interagir" : "";
