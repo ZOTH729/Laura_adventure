@@ -19,10 +19,10 @@ iframe#spriteSource{position:fixed;left:-10000px;top:0;width:240px;height:180px;
 </style>
 </head>
 <body><main>
-<header><h1>Laboratório científico</h1><p>Laboratório ampliado: mais área de circulação, bancadas e equipamentos distribuídos pelo ambiente.</p></header>
+<header><h1>Laboratório científico</h1><p>Complexo científico expandido: laboratório principal conectado a uma ala de pesquisa e armazenamento.</p></header>
 
 <div class="layout">
-<section class="panel"><canvas id="map" width="640" height="480" aria-label="Laboratório científico ampliado em pixel art"></canvas></section>
+<section class="panel"><canvas id="map" width="960" height="480" aria-label="Laboratório científico ampliado em pixel art"></canvas></section>
 <aside class="panel">
 <h2>Movimentação</h2><small>WASD ou setas para andar. Os móveis bloqueiam a passagem. Aproxime-se dos equipamentos e pressione E para interagir.</small>
 <div class="keys"><button data-move="up">▲</button><button data-move="left">◀</button><button data-move="down">▼</button><button data-move="right">▶</button></div>
@@ -43,14 +43,19 @@ const solidObjects=[
  {x:74,y:76,w:66,h:116},{x:164,y:76,w:224,h:62},{x:508,y:76,w:120,h:70},
  {x:76,y:233,w:116,h:94},{x:226,y:192,w:192,h:96},{x:464,y:203,w:158,h:92},
  {x:218,y:338,w:222,h:62},{x:518,y:324,w:98,h:86},
- {x:200,y:160,w:24,h:30},{x:440,y:234,w:24,h:30},{x:448,y:363,w:24,h:30}
+ {x:200,y:160,w:24,h:30},{x:440,y:234,w:24,h:30},{x:448,y:363,w:24,h:30},
+ {x:824,y:120,w:72,h:104},{x:824,y:280,w:72,h:64},
+ {x:842,y:226,w:62,h:48},{x:700,y:190,w:54,h:48}
 ];
 const interactables=[
  {name:'Microscópio',x:196,y:101,r:48,message:'Microscópio óptico: equipamento disponível para observar amostras.'},
  {name:'Pia de laboratório',x:568,y:111,r:54,message:'Pia de laboratório. A torneira e a cuba estão disponíveis para uso.'},
  {name:'Estação científica',x:543,y:198,r:52,message:'Terminal científico: os monitores exibem dados de pesquisa.'},
  {name:'Refrigerador científico',x:567,y:365,r:56,message:'Refrigerador científico. Armazenamento de amostras em temperatura controlada.'},
- {name:'Ilha experimental',x:322,y:194,r:52,message:'Ilha experimental: bancada central para preparar e analisar amostras.'}
+ {name:'Ilha experimental',x:322,y:194,r:52,message:'Ilha experimental: bancada central para preparar e analisar amostras.'},
+ {name:'Arquivo de amostras',x:860,y:170,r:48,message:'Armários de armazenamento para amostras catalogadas.'},
+ {name:'Estação de pesquisa',x:870,y:250,r:48,message:'Estação auxiliar para análise e registro de resultados.'},
+ {name:'Câmara de conservação',x:860,y:315,r:48,message:'Área de conservação de materiais e amostras.'}
 ];
 const interactionStatus=document.getElementById('interactionStatus');
 let nearbyInteraction=null;
@@ -76,7 +81,7 @@ const ZOOM=2.475;
 const WORLD_SCALE=1; // mantém a escala original dos objetos e do personagem
 function updateCamera(){
  const viewW=canvas.width/(ZOOM*WORLD_SCALE),viewH=canvas.height/(ZOOM*WORLD_SCALE);
- const targetX=Math.max(0,Math.min(640-viewW,player.x+16/WORLD_SCALE-viewW/2));
+ const targetX=Math.max(0,Math.min(960-viewW,player.x+16/WORLD_SCALE-viewW/2));
  const targetY=Math.max(0,Math.min(480-viewH,player.y+24/WORLD_SCALE-viewH/2));
  camera.x+=(targetX-camera.x)*0.12;
  camera.y+=(targetY-camera.y)*0.12;
@@ -84,7 +89,7 @@ function updateCamera(){
 function room(){
  ctx.setTransform(ZOOM*WORLD_SCALE,0,0,ZOOM*WORLD_SCALE,-camera.x*ZOOM*WORLD_SCALE,-camera.y*ZOOM*WORLD_SCALE);
  // Piso industrial em placas.
- rect(0,0,640,480,'#171f28');
+ rect(0,0,960,480,'#171f28');
  rect(64,64,512,352,'#303b43');
  for(let x=64;x<576;x+=32){rect(x,64,1,352,'#394750')}
  for(let y=64;y<416;y+=32){rect(64,y,512,1,'#394750')}
@@ -95,8 +100,32 @@ function room(){
  rect(32,416,238,32,'#293847');rect(370,416,238,32,'#293847');
  rect(270,416,100,8,'#8da1ad');
  drawLabObjects();
+ drawExtension();
  drawPlayer();
  ctx.setTransform(1,0,0,1,0,0);
+}
+function drawExtension(){
+ rect(576,180,32,100,'#303b43');
+ rect(608,180,176,100,'#303b43');
+ for(let x=608;x<784;x+=32){rect(x,180,1,100,'#394750')}
+ rect(608,148,176,32,'#293847');rect(608,280,176,32,'#293847');
+ rect(784,64,160,352,'#293847');
+ rect(800,96,112,272,'#303b43');
+ for(let x=800;x<912;x+=32){rect(x,96,1,272,'#394750')}
+ for(let y=96;y<368;y+=32){rect(800,y,112,1,'#394750')}
+ rect(768,64,176,32,'#293847');rect(768,368,176,32,'#293847');
+ rect(912,96,32,272,'#354657');
+ rect(768,96,32,84,'#354657');rect(768,280,32,88,'#354657');
+ box(824,120,72,104,'#647985','#17232c');
+ for(let y=128;y<212;y+=27){rect(828,y,64,23,'#8296a1');rect(858,y+4,2,15,'#344955')}
+ label('ARQUIVO',860,236);
+ box(842,280,62,64,'#596f7c','#17232c');rect(848,287,50,7,'#b1c0c7');
+ box(850,300,24,28,'#263944');rect(854,304,16,16,'#80b6bf');
+ label('CONSERVACAO',873,359);
+ box(700,190,54,48,'#5c7481','#17232c');rect(706,196,42,7,'#b1c0c7');
+ rect(712,207,28,20,'#286078');label('PESQUISA',727,251);
+ rect(784,180,16,100,'#8da1ad');
+ label('ALA DE PESQUISA',856,84);
 }
 function label(t,x,y){ctx.fillStyle='#dce8ef';ctx.font='7px monospace';ctx.textAlign='center';ctx.fillText(t,x,y)}
 function drawLabObjects(){
@@ -165,7 +194,7 @@ function drawPlayer(){
  ctx.drawImage(spriteCanvas,player.x,player.y,32/WORLD_SCALE,48/WORLD_SCALE);
 }
 function render(){room();requestAnimationFrame(()=>{});}
-function step(){let dx=0,dy=0;if(held.has('left'))dx--;if(held.has('right'))dx++;if(held.has('up'))dy--;if(held.has('down'))dy++;if(dx||dy){const s=(2.4/WORLD_SCALE)/(dx&&dy?Math.SQRT2:1);const nx=Math.max(66,Math.min(552,player.x+dx*s));const ny=Math.max(66,Math.min(382,player.y+dy*s));if(!blockedAt(nx,player.y))player.x=nx;if(!blockedAt(player.x,ny))player.y=ny;player.dir=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down')}}
+function step(){let dx=0,dy=0;if(held.has('left'))dx--;if(held.has('right'))dx++;if(held.has('up'))dy--;if(held.has('down'))dy++;if(dx||dy){const s=(2.4/WORLD_SCALE)/(dx&&dy?Math.SQRT2:1);const nx=Math.max(66,Math.min(900,player.x+dx*s));const ny=Math.max(66,Math.min(382,player.y+dy*s));if(!blockedAt(nx,player.y))player.x=nx;if(!blockedAt(player.x,ny))player.y=ny;player.dir=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down')}}
 function loop(){step();nearbyInteraction=findNearbyInteraction();updateCamera();room();requestAnimationFrame(loop)}loop();
 const keyMap={w:'up',ArrowUp:'up',s:'down',ArrowDown:'down',a:'left',ArrowLeft:'left',d:'right',ArrowRight:'right'};
 window.addEventListener('keydown',e=>{if(keyMap[e.key]){e.preventDefault();held.add(keyMap[e.key])}if(e.key.toLowerCase()==='e'&&!e.repeat){e.preventDefault();interact()}});
