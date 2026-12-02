@@ -251,10 +251,12 @@ const grassMat = M(0x77904d);
 const grassInstances = new THREE.InstancedMesh(grassGeo, grassMat, 520);
 const grassDummy = new THREE.Object3D();
 for (let i = 0; i < 520; i++) {
-  let x = -40 + forestRand() * 94;
-  let z = -40 + forestRand() * 86;
-  // Evita o caminho central de saída.
-  if (z > 18 && x > 5.5 && x < 9.5) x = x < 7.5 ? 4.8 : 10.2;
+  let x, z;
+  // Evita a área interna da casa e mantém o caminho até o portão desobstruído.
+  do {
+    x = -40 + forestRand() * 94;
+    z = -40 + forestRand() * 86;
+  } while ((x > -.5 && x < 15.5 && z > -.5 && z < 6.5) || (z > 5.8 && x > 6.1 && x < 8.9));
   grassDummy.position.set(x, .02, z);
   grassDummy.rotation.y = forestRand() * Math.PI;
   const size = .55 + forestRand() * .8;
