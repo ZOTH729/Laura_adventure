@@ -26,18 +26,52 @@ iframe#spriteSource{position:fixed;left:-10000px;top:0;width:240px;height:180px;
 <aside class="panel">
 <h2>Movimentação</h2><small>WASD ou setas do teclado. Use os botões para mover o personagem pelo espaço vazio.</small>
 <div class="keys"><button data-move="up">▲</button><button data-move="left">◀</button><button data-move="down">▼</button><button data-move="right">▶</button></div>
-<button id="reset">Voltar ao centro</button>
+<button id="reset">Voltar ao centro</button><p id="interactionStatus" role="status" style="margin-top:10px;color:#b8c9d8">Aproxime-se de um equipamento e pressione E.</p><button id="interact" style="width:100%;margin-top:8px">Interagir (E)</button>
 <div class="legend"><h2>Equipamentos</h2><div><span>Armários</span><b>03</b></div><div><span>Bancadas de análise</span><b>03</b></div><div><span>Microscópio e vidrarias</span><b>01</b></div><div><span>Pia de laboratório</span><b>01</b></div><div><span>Ilha experimental</span><b>01</b></div><div><span>Estação científica</span><b>01</b></div><div><span>Refrigerador</span><b>01</b></div><div><span>Assentos e iluminação</span><b>Vários</b></div></div>
 </aside></div></main>
 <script src="sprite.js"></script>
 <script>
 (()=>{
 const canvas=document.getElementById('map'),ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
-let player={x:304,y:300,dir:'down'};const held=new Set();
+let player={x:304,y:286,dir:'down'};const held=new Set();
 const spriteCanvas=document.createElement('canvas');spriteCanvas.width=32;spriteCanvas.height=48;const spriteCtx=spriteCanvas.getContext('2d');let animFrame=0,lastAnim=0;
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
 function box(x,y,w,h,c,e='#101820'){rect(x-2,y-2,w+4,h+4,e);rect(x,y,w,h,c)}
 const camera={x:0,y:0};
+// Colisores em coordenadas do mapa.
+const solidObjects=[
+ {x:74,y:76,w:66,h:116},{x:164,y:76,w:224,h:62},{x:508,y:76,w:120,h:70},
+ {x:76,y:233,w:116,h:94},{x:226,y:192,w:192,h:96},{x:464,y:203,w:158,h:92},
+ {x:218,y:338,w:222,h:62},{x:518,y:324,w:98,h:86},
+ {x:200,y:160,w:24,h:30},{x:440,y:234,w:24,h:30},{x:448,y:363,w:24,h:30}
+];
+const interactables=[
+ {name:'Microscópio',x:196,y:101,r:48,message:'Microscópio óptico: equipamento disponível para observar amostras.'},
+ {name:'Pia de laboratório',x:568,y:111,r:54,message:'Pia de laboratório. A torneira e a cuba estão disponíveis para uso.'},
+ {name:'Estação científica',x:543,y:248,r:58,message:'Terminal científico: os monitores exibem dados de pesquisa.'},
+ {name:'Refrigerador científico',x:567,y:365,r:56,message:'Refrigerador científico. Armazenamento de amostras em temperatura controlada.'},
+ {name:'Ilha experimental',x:322,y:240,r:58,message:'Ilha experimental: bancada central para preparar e analisar amostras.'}
+];
+const interactionStatus=document.getElementById('interactionStatus');
+let nearbyInteraction=null;
+function overlaps(a,b){return a.x < b.x+b.w && a.x+a.w > b.x && a.y < b.y+b.h && a.y+a.h > b.y}
+function blockedAt(x,y){
+ const feet={x:x+9,y:y+32,w:14,h:13};
+ return solidObjects.some(o=>overlaps(feet,o));
+}
+function findNearbyInteraction(){
+ const px=player.x+16,py=player.y+24;
+ let best=null,bestDistance=Infinity;
+ for(const item of interactables){
+  const d=Math.hypot(px-item.x,py-item.y);
+  if(d<item.r && d<bestDistance){best=item;bestDistance=d}
+ }
+ return best;
+}
+function interact(){
+ nearbyInteraction=findNearbyInteraction();
+ interactionStatus.textContent=nearbyInteraction?nearbyInteraction.message:'Nenhum equipamento ao alcance. Aproxime-se de um equipamento.';
+}
 const ZOOM=1.65;
 function updateCamera(){
  const viewW=canvas.width/ZOOM,viewH=canvas.height/ZOOM;
@@ -130,13 +164,14 @@ function drawPlayer(){
  ctx.drawImage(spriteCanvas,Math.round(player.x),Math.round(player.y),32,48);
 }
 function render(){room();requestAnimationFrame(()=>{});}
-function step(){let dx=0,dy=0;if(held.has('left'))dx--;if(held.has('right'))dx++;if(held.has('up'))dy--;if(held.has('down'))dy++;if(dx||dy){const s=2.4/(dx&&dy?Math.SQRT2:1);player.x=Math.max(70,Math.min(540,player.x+dx*s));player.y=Math.max(72,Math.min(360,player.y+dy*s));player.dir=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down')}}
-function loop(){step();updateCamera();room();requestAnimationFrame(loop)}loop();
+function step(){let dx=0,dy=0;if(held.has('left'))dx--;if(held.has('right'))dx++;if(held.has('up'))dy--;if(held.has('down'))dy++;if(dx||dy){const s=2.4/(dx&&dy?Math.SQRT2:1);const nx=Math.max(66,Math.min(542,player.x+dx*s));const ny=Math.max(66,Math.min(365,player.y+dy*s));if(!blockedAt(nx,player.y))player.x=nx;if(!blockedAt(player.x,ny))player.y=ny;player.dir=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down')}}
+function loop(){step();nearbyInteraction=findNearbyInteraction();updateCamera();room();requestAnimationFrame(loop)}loop();
 const keyMap={w:'up',ArrowUp:'up',s:'down',ArrowDown:'down',a:'left',ArrowLeft:'left',d:'right',ArrowRight:'right'};
-window.addEventListener('keydown',e=>{if(keyMap[e.key]){e.preventDefault();held.add(keyMap[e.key])}});
+window.addEventListener('keydown',e=>{if(keyMap[e.key]){e.preventDefault();held.add(keyMap[e.key])}if(e.key.toLowerCase()==='e'&&!e.repeat){e.preventDefault();interact()}});
 window.addEventListener('keyup',e=>{if(keyMap[e.key])held.delete(keyMap[e.key])});
 window.addEventListener('blur',()=>held.clear());
 document.querySelectorAll('[data-move]').forEach(b=>{const d=b.dataset.move;b.addEventListener('pointerdown',e=>{e.preventDefault();held.add(d)});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>held.delete(d)))});
-document.getElementById('reset').addEventListener('click',()=>{player.x=304;player.y=300;player.dir='down';held.clear()});
+document.getElementById('interact').addEventListener('click',interact);
+document.getElementById('reset').addEventListener('click',()=>{player.x=304;player.y=286;player.dir='down';held.clear();interactionStatus.textContent='Aproxime-se de um equipamento e pressione E.'});
 })();
 </script></body></html>
