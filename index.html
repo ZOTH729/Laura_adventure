@@ -305,6 +305,8 @@ campCrate(-2,73); campCrate(18,60);
 // Rio ao fundo da clareira.
 const river = new THREE.Mesh(new THREE.PlaneGeometry(58,11), new THREE.MeshLambertMaterial({color:0x286a91, transparent:true, opacity:.94}));
 river.rotation.x = -Math.PI/2; river.position.set(7, -.095, 94); S.add(river);
+// Margens bloqueiam a travessia até existir uma ponte ou passagem definida.
+cols.push({x0:-22,z0:88,x1:36,z1:100,l:0,on:true});
 for (let i=0;i<18;i++) {
   const x = -20 + i*3.2;
   const rock = new THREE.Mesh(Sp(.45 + (i%2)*.18), M(i%2 ? 0x77796d : 0x686d63));
