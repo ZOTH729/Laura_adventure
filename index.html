@@ -312,7 +312,8 @@ function spawnBicycle() {
   const forward = new THREE.Vector3(0,0,-1).applyQuaternion(C.quaternion);
   const right = new THREE.Vector3(1,0,0).applyQuaternion(C.quaternion);
   const pos = C.position.clone().add(forward.multiplyScalar(3.8));
-  pos.y = 0;
+  // Cria o veículo no mesmo pavimento do jogador, não sempre no térreo.
+  pos.y = cy;
   const root = new THREE.Group();
   root.position.set(pos.x,0,pos.z);
   root.rotation.y=yaw+Math.PI/2;
