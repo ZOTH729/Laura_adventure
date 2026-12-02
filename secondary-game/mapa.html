@@ -37,7 +37,17 @@ let player={x:304,y:300,dir:'down'};const held=new Set();
 const spriteCanvas=document.createElement('canvas');spriteCanvas.width=32;spriteCanvas.height=48;const spriteCtx=spriteCanvas.getContext('2d');let animFrame=0,lastAnim=0;
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
 function box(x,y,w,h,c,e='#101820'){rect(x-2,y-2,w+4,h+4,e);rect(x,y,w,h,c)}
+const camera={x:0,y:0};
+const ZOOM=1.65;
+function updateCamera(){
+ const viewW=canvas.width/ZOOM,viewH=canvas.height/ZOOM;
+ const targetX=Math.max(0,Math.min(640-viewW,player.x+16-viewW/2));
+ const targetY=Math.max(0,Math.min(480-viewH,player.y+24-viewH/2));
+ camera.x+=(targetX-camera.x)*0.12;
+ camera.y+=(targetY-camera.y)*0.12;
+}
 function room(){
+ ctx.setTransform(ZOOM,0,0,ZOOM,-camera.x*ZOOM,-camera.y*ZOOM);
  rect(0,0,640,480,'#211e20');
  // assoalho
  for(let y=64;y<416;y+=32)for(let x=64;x<576;x+=32){rect(x,y,30,30,((x/32+y/32)%2)?'#705746':'#654d3d');rect(x+3,y+4,23,2,'#8a6a50')}
@@ -61,6 +71,7 @@ function room(){
  rect(536,300,16,16,'#d0ad70');rect(542,316,4,20,'#d0ad70');
  // sprite original compartilhado com personagem.html
  drawPlayer();
+ ctx.setTransform(1,0,0,1,0,0);
 }
 function drawPlayer(){
  const moving=held.size>0;
@@ -70,7 +81,7 @@ function drawPlayer(){
 }
 function render(){room();requestAnimationFrame(()=>{});}
 function step(){let dx=0,dy=0;if(held.has('left'))dx--;if(held.has('right'))dx++;if(held.has('up'))dy--;if(held.has('down'))dy++;if(dx||dy){const s=2.4/(dx&&dy?Math.SQRT2:1);player.x=Math.max(70,Math.min(540,player.x+dx*s));player.y=Math.max(72,Math.min(360,player.y+dy*s));player.dir=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down')}}
-function loop(){step();room();requestAnimationFrame(loop)}loop();
+function loop(){step();updateCamera();room();requestAnimationFrame(loop)}loop();
 const keyMap={w:'up',ArrowUp:'up',s:'down',ArrowDown:'down',a:'left',ArrowLeft:'left',d:'right',ArrowRight:'right'};
 window.addEventListener('keydown',e=>{if(keyMap[e.key]){e.preventDefault();held.add(keyMap[e.key])}});
 window.addEventListener('keyup',e=>{if(keyMap[e.key])held.delete(keyMap[e.key])});
