@@ -141,8 +141,8 @@ function syncSandboxPhysics() {
   for (const body of physicsBodies) {
     const data = body.userData;
     const root = data.root, collider = data.collider, h = data.height;
+    root.position.set(body.position.x, body.position.y-h/2, body.position.z);
     if (body.type !== CANNON.Body.KINEMATIC) {
-      root.position.set(body.position.x, body.position.y-h/2, body.position.z);
       root.quaternion.set(body.quaternion.x, body.quaternion.y, body.quaternion.z, body.quaternion.w);
     }
     const halfX = (collider.x1-collider.x0)/2;
