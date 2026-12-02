@@ -20,7 +20,7 @@ iframe#spriteSource{position:fixed;left:-10000px;top:0;width:240px;height:180px;
 </head>
 <body><main>
 <header><h1>Mapa · Ambiente interno</h1><p>Primeiro cenário fechado do jogo 2D. O personagem foi mantido separadamente em <b>personagem.html</b>.</p></header>
-<iframe id="spriteSource" src="personagem.html" title="Fonte do sprite original" aria-hidden="true"></iframe>
+<iframe id="spriteSource" title="Fonte do sprite original" aria-hidden="true"></iframe>
 <div class="layout">
 <section class="panel"><canvas id="map" width="640" height="480" aria-label="Mapa de uma sala fechada em pixel art"></canvas></section>
 <aside class="panel">
@@ -83,10 +83,14 @@ function syncSprite(){
 }
 const sourceFrame=document.getElementById('spriteSource');
 sourceFrame.addEventListener('load',()=>{
- spriteDoc=sourceFrame.contentDocument;
- spriteCanvas=spriteDoc&&spriteDoc.getElementById('sprite');
- syncSprite();
+ try{
+  spriteDoc=sourceFrame.contentDocument;
+  spriteCanvas=spriteDoc&&spriteDoc.getElementById('sprite');
+  if(!spriteCanvas)throw new Error('Canvas #sprite não encontrado em personagem.html');
+  syncSprite();
+ }catch(error){console.error('Falha ao carregar o sprite original:',error)}
 });
+sourceFrame.src='personagem.html';
 function render(){room();requestAnimationFrame(()=>{});}
 function step(){let dx=0,dy=0;if(held.has('left'))dx--;if(held.has('right'))dx++;if(held.has('up'))dy--;if(held.has('down'))dy++;if(dx||dy){const s=2.4/(dx&&dy?Math.SQRT2:1);player.x=Math.max(70,Math.min(540,player.x+dx*s));player.y=Math.max(72,Math.min(360,player.y+dy*s));player.dir=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down')}syncSprite()}
 function loop(){step();room();requestAnimationFrame(loop)}loop();
