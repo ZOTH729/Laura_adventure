@@ -18,6 +18,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#120c18;font-family:"T
 #act{position:fixed;right:28px;bottom:calc(36px + env(safe-area-inset-bottom,0px));width:76px;height:76px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:1.3rem;font-weight:bold;opacity:.85;touch-action:none}
 #jb{display:none;position:fixed;width:100px;height:100px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(255,255,255,.1);pointer-events:none}
 #jk{position:absolute;left:30px;top:30px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.55)}
+#pg{position:fixed;left:24px;bottom:calc(36px + env(safe-area-inset-bottom,0px));min-width:76px;height:58px;padding:0 14px;border:1px solid rgba(160,205,255,.7);border-radius:16px;background:rgba(17,35,55,.88);color:#e8f4ff;font-size:.95rem;font-weight:bold;touch-action:none;z-index:5}
+#pg.active{background:#245b83;border-color:#9bd4ff;box-shadow:0 0 18px rgba(80,170,255,.45)}
 #dlg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:18px}
 #dlg.show{display:flex}
 .box{background:var(--card);color:var(--ink);border-radius:18px;padding:22px;max-width:400px;width:100%;text-align:center}
@@ -29,13 +31,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#120c18;font-family:"T
 <div id="g"></div><div id="ui"></div><div id="cr"></div>
 <div id="inv"></div><div id="hint"></div><div id="jb"><div id="jk"></div></div>
 <button id="act">E</button>
+<button id="pg" title="Physics Gun: pegar ou soltar objeto">🧲 PEGAR</button>
 <button id="fl" style="position:fixed;right:34px;bottom:calc(126px + env(safe-area-inset-bottom,0px));width:56px;height:56px;border-radius:50%;border:0;font-size:1.3rem;opacity:.85;touch-action:none">🔦</button>
 <div id="dlg"><div class="box"><p id="t"></p><button id="ok">OK</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 // ===== TEXTOS (edite aqui) =====
 const TXT = {
- intro: "Você acorda num quarto desconhecido. Ache a saída da casa.\n\nCelular: arraste na metade esquerda para andar e na direita para olhar. O botão E interage.\nPC: WASD para andar, mouse para olhar (clique na tela), E para interagir, F liga e desliga a lanterna.\nAs luzes dos cômodos ligam nos interruptores das paredes.",
+ intro: "Modo sandbox. Explore livremente e experimente com os objetos.\n\nCelular: joystick para andar, lado direito para olhar, E para interagir e botão 🧲 para pegar ou soltar objetos.\nPC: WASD para andar, mouse para olhar, E para interagir, F para lanterna, G para pegar ou soltar objetos e roda do mouse para ajustar a distância do objeto.",
  mesa: "Um bilhete sobre a mesa:\n“Tranquei o Quarto 2. A chave ficou no banheiro.”\n— Fernando",
  q2: "A porta do Quarto 2 está destrancada.",
  q2ok: "A porta do Quarto 2 se abriu.",
@@ -63,7 +66,8 @@ const SUN = new THREE.DirectionalLight(0xffedcf, .38); SUN.position.set(-25, 45,
 const CL = new THREE.PointLight(0xffe6c0, .5, 7); C.add(CL);
 let fon = true; const flash = () => { fon = !fon; CL.intensity = fon ? .5 : 0; };
 const M = c => new THREE.MeshLambertMaterial({color:c});
-const cols = [], its = [], inv = {};
+const cols = [], its = [], inv = {}, sandboxTargets = [];
+const sandboxGun = {held:null, distance:3.5};
 
 function box(x0, y0, z0, x1, y1, z1, c) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), M(c));
@@ -90,9 +94,37 @@ const Bx = (w, h, d) => new THREE.BoxGeometry(w, h, d), Cy = (r, h, s) => new TH
 function ob(x0, z0, x1, z1, l, b, f) {
   const g = new THREE.Group(); g.position.set((x0 + x1) / 2, l * 3, (z0 + z1) / 2); S.add(g);
   const a = (geo, c, x, y, z, r, s) => { const m = new THREE.Mesh(geo, M(c)); m.position.set(x, y, z); if (r) m.rotation.set(r[0], r[1], r[2]); if (s) m.scale.set(s[0], s[1], s[2]); g.add(m); if (f) { m.userData.f = f; its.push(m); } return m; };
-  b(a, x1 - x0, z1 - z0); cols.push({x0, z0, x1, z1, l, on:true});
+  b(a, x1 - x0, z1 - z0);
+  const collider = {x0, z0, x1, z1, l, on:true};
+  cols.push(collider);
+  g.userData.sandboxRoot = g; g.userData.sandboxCollider = collider;
+  g.traverse(q => { if (q.isMesh) q.userData.sandboxRoot = g; });
+  sandboxTargets.push(g);
 }
 function use(o) { if (o.lock && !o.lock(o)) return; o.open = !o.open; o.t = o.open ? o.s * Math.PI / 2 : 0; if (o.open) o.on = false; }
+
+// Physics Gun: pega e mantém objetos móveis à frente da câmera.
+const sandboxRay = new THREE.Raycaster();
+function sandboxGrab() {
+  if (sandboxGun.held) { sandboxGun.held = null; $("pg").textContent = "🧲 PEGAR"; $("pg").classList.remove("active"); return; }
+  sandboxRay.setFromCamera({x:0,y:0}, C);
+  const hits = sandboxRay.intersectObjects(S.children, true);
+  const hitObject = hits.find(h => h.object && h.object.isMesh);
+  const root = hitObject && hitObject.object.userData.sandboxRoot;
+  if (!root || !root.userData.sandboxCollider) { $("hint").textContent = "Mire em um móvel ou objeto que possa ser movido"; return; }
+  const collider = root.userData.sandboxCollider;
+  sandboxGun.held = {root, collider, origin:root.position.clone(), bounds:{x0:collider.x0,z0:collider.z0,x1:collider.x1,z1:collider.z1}};
+  sandboxGun.distance = Math.max(1.8, Math.min(7, hitObject.distance));
+  $("pg").textContent = "SOLTAR"; $("pg").classList.add("active");
+}
+function sandboxMoveHeld(dt) {
+  const held = sandboxGun.held; if (!held) return;
+  const target = new THREE.Vector3(0,0,-sandboxGun.distance).applyQuaternion(C.quaternion).add(C.position);
+  held.root.position.lerp(target, Math.min(1,dt*12));
+  const dx = held.root.position.x - held.origin.x, dz = held.root.position.z - held.origin.z;
+  held.collider.x0 = held.bounds.x0 + dx; held.collider.x1 = held.bounds.x1 + dx;
+  held.collider.z0 = held.bounds.z0 + dz; held.collider.z1 = held.bounds.z1 + dz;
+}
 function dr(x0, z0, x1, z1, l, s, lock) {
   const h = z0 == z1, len = h ? x1 - x0 : z1 - z0, g = new THREE.Group(), a = h ? [x0, z0 - .1, x1, z1 + .1] : [x0 - .1, z0, x1 + .1, z1];
   g.position.set(x0, l * 3, z0);
@@ -295,10 +327,12 @@ for (let i=0;i<3;i++) {
   log.position.set(5.5+i*.45,.12,75+i*.35); S.add(log);
 }
 function campCrate(x,z) {
-  const crate = new THREE.Mesh(Bx(1.05,.85,.9), M(0x765337));
-  crate.position.set(x,.42,z); S.add(crate);
-  const slat = new THREE.Mesh(Bx(1.08,.09,.94), M(0x98704a));
-  slat.position.set(x,.87,z); S.add(slat);
+  const g = new THREE.Group(); g.position.set(x,0,z); S.add(g);
+  const crate = new THREE.Mesh(Bx(1.05,.85,.9), M(0x765337)); crate.position.y=.42; g.add(crate);
+  const slat = new THREE.Mesh(Bx(1.08,.09,.94), M(0x98704a)); slat.position.y=.87; g.add(slat);
+  const collider = {x0:x-.54,z0:z-.47,x1:x+.54,z1:z+.47,l:0,on:true}; cols.push(collider);
+  g.userData.sandboxRoot=g; g.userData.sandboxCollider=collider;
+  g.traverse(q=>{if(q.isMesh)q.userData.sandboxRoot=g;}); sandboxTargets.push(g);
 }
 campCrate(-2,73); campCrate(18,60);
 
@@ -390,8 +424,10 @@ $("ok").onclick = () => { $("dlg").classList.remove("show"); open = false; };
 function act() { if (!open && tgt) tgt.userData.f(); }
 
 const K = {}; let jv = [0, 0], jt = null, jo = null, lt = null, lp = null;
-addEventListener("keydown", e => { if (open) return; const k = e.key.toLowerCase(); if (k == "e" || k == " ") { act(); e.preventDefault(); } else if (k == "f") flash(); else K[k] = 1; });
+addEventListener("keydown", e => { if (open) return; const k = e.key.toLowerCase(); if (k == "e" || k == " ") { act(); e.preventDefault(); } else if (k == "f") flash(); else if (k == "g") sandboxGrab(); else K[k] = 1; });
 addEventListener("keyup", e => K[e.key.toLowerCase()] = 0);
+$("pg").addEventListener("pointerdown", e => { e.preventDefault(); sandboxGrab(); });
+addEventListener("wheel", e => { if (sandboxGun.held) { sandboxGun.distance = Math.max(1.5,Math.min(8,sandboxGun.distance + Math.sign(e.deltaY)*.35)); e.preventDefault(); } }, {passive:false});
 let drag = false;
 $("ui").addEventListener("mousedown", () => { if (open) return; drag = true; try { const p = R.domElement.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} });
 addEventListener("mouseup", () => { drag = false; });
@@ -434,6 +470,7 @@ const RC = new THREE.Raycaster(), clk = new THREE.Clock();
   if (st) cy = 3 * (1 - (px - 9) / 4); else { if (was) lvl = cy > 1.5 ? 1 : 0; cy = lvl * 3; }
   was = st;
   C.position.set(px, cy + 1.6, pz); C.rotation.set(pit, yaw, 0);
+  sandboxMoveHeld(dt);
   RC.setFromCamera({x:0, y:0}, C);
   const h = RC.intersectObjects(its)[0]; tgt = h && h.distance < 2.4 ? h.object : null;
   $("hint").textContent = tgt && !open ? "Toque em E para interagir" : "";
