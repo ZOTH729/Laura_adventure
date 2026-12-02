@@ -72,7 +72,8 @@ function interact(){
  nearbyInteraction=findNearbyInteraction();
  interactionStatus.textContent=nearbyInteraction?nearbyInteraction.message:'Nenhum equipamento ao alcance. Aproxime-se de um equipamento.';
 }
-const ZOOM=1.65;\nconst WORLD_SCALE=1.5; // amplia a sala sem aumentar o tamanho aparente do personagem
+const ZOOM=1.65;
+const WORLD_SCALE=1.5; // amplia a sala sem aumentar o tamanho aparente do personagem
 function updateCamera(){
  const viewW=canvas.width/(ZOOM*WORLD_SCALE),viewH=canvas.height/(ZOOM*WORLD_SCALE);
  const targetX=Math.max(0,Math.min(640-viewW,player.x+16/WORLD_SCALE-viewW/2));
