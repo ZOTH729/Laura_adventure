@@ -15,10 +15,12 @@ button{font:inherit;color:var(--text);background:#1a2739;border:1px solid #34465
 .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}.keys button:nth-child(1){grid-column:2}.keys button:nth-child(2){grid-column:1;grid-row:2}.keys button:nth-child(3){grid-column:2;grid-row:2}.keys button:nth-child(4){grid-column:3;grid-row:2}
 small{display:block;color:var(--muted);line-height:1.5}.legend{display:grid;gap:8px;margin-top:14px}.legend div{display:flex;justify-content:space-between;border-bottom:1px solid #253449;padding-bottom:7px}
 @media(max-width:700px){body{padding:12px}.layout{grid-template-columns:1fr}}
+iframe#spriteSource{position:fixed;left:-10000px;top:0;width:240px;height:180px;opacity:0;pointer-events:none;border:0}
 </style>
 </head>
 <body><main>
 <header><h1>Mapa · Ambiente interno</h1><p>Primeiro cenário fechado do jogo 2D. O personagem foi mantido separadamente em <b>personagem.html</b>.</p></header>
+<iframe id="spriteSource" src="personagem.html" title="Fonte do sprite original" aria-hidden="true"></iframe>
 <div class="layout">
 <section class="panel"><canvas id="map" width="640" height="480" aria-label="Mapa de uma sala fechada em pixel art"></canvas></section>
 <aside class="panel">
@@ -30,7 +32,8 @@ small{display:block;color:var(--muted);line-height:1.5}.legend{display:grid;gap:
 <script>
 (()=>{
 const canvas=document.getElementById('map'),ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
-const tile=16;let player={x:304,y:300,dir:'down'};const held=new Set();
+let player={x:304,y:300,dir:'down'};const held=new Set();
+let spriteCanvas=null,spriteDoc=null,lastSpriteDir='',lastMoving=false;
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
 function box(x,y,w,h,c,e='#101820'){rect(x-2,y-2,w+4,h+4,e);rect(x,y,w,h,c)}
 function room(){
@@ -59,27 +62,39 @@ function room(){
  drawPlayer();
 }
 function drawPlayer(){
+ if(!spriteCanvas)return;
  const x=Math.round(player.x),y=Math.round(player.y);
- // sombra
- rect(x+8,y+42,18,4,'#11151a');
- // botas e pernas
- rect(x+9,y+31,7,12,'#30343c');rect(x+19,y+31,7,12,'#30343c');rect(x+8,y+43,9,4,'#171a20');rect(x+18,y+43,9,4,'#171a20');
- // cabelo comprido
- rect(x+8,y+5,17,17,'#29211f');rect(x+6,y+12,4,22,'#29211f');rect(x+23,y+12,4,22,'#29211f');rect(x+11,y+7,11,5,'#49342d');
- // rosto
- rect(x+11,y+14,12,11,'#bd8b70');if(player.dir==='down'){rect(x+13,y+18,2,2,'#292321');rect(x+19,y+18,2,2,'#292321')}
- // jaqueta
- rect(x+7,y+25,20,14,'#202b3b');rect(x+10,y+26,5,11,'#34465d');rect(x+19,y+26,5,11,'#34465d');rect(x+16,y+26,2,11,'#718096');
- rect(x+4,y+28,4,9,'#202b3b');rect(x+26,y+28,4,9,'#202b3b');rect(x+4,y+36,4,4,'#bd8b70');rect(x+26,y+36,4,4,'#bd8b70');
+ // Usa diretamente o canvas 32x48 de personagem.html.
+ ctx.drawImage(spriteCanvas,x,y,32,48);
 }
+function syncSprite(){
+ if(!spriteDoc)return;
+ if(player.dir!==lastSpriteDir){
+  const button=spriteDoc.querySelector('[data-dir="'+player.dir+'"]');
+  if(button)button.click();
+  lastSpriteDir=player.dir;
+ }
+ const moving=held.size>0;
+ if(moving!==lastMoving){
+  const button=spriteDoc.getElementById(moving?'walk':'idle');
+  if(button)button.click();
+  lastMoving=moving;
+ }
+}
+const sourceFrame=document.getElementById('spriteSource');
+sourceFrame.addEventListener('load',()=>{
+ spriteDoc=sourceFrame.contentDocument;
+ spriteCanvas=spriteDoc&&spriteDoc.getElementById('sprite');
+ syncSprite();
+});
 function render(){room();requestAnimationFrame(()=>{});}
-function step(){let dx=0,dy=0;if(held.has('left'))dx--;if(held.has('right'))dx++;if(held.has('up'))dy--;if(held.has('down'))dy++;if(dx||dy){const s=2.4/(dx&&dy?Math.SQRT2:1);player.x=Math.max(70,Math.min(540,player.x+dx*s));player.y=Math.max(72,Math.min(360,player.y+dy*s));player.dir=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down')}}
+function step(){let dx=0,dy=0;if(held.has('left'))dx--;if(held.has('right'))dx++;if(held.has('up'))dy--;if(held.has('down'))dy++;if(dx||dy){const s=2.4/(dx&&dy?Math.SQRT2:1);player.x=Math.max(70,Math.min(540,player.x+dx*s));player.y=Math.max(72,Math.min(360,player.y+dy*s));player.dir=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down')}syncSprite()}
 function loop(){step();room();requestAnimationFrame(loop)}loop();
 const keyMap={w:'up',ArrowUp:'up',s:'down',ArrowDown:'down',a:'left',ArrowLeft:'left',d:'right',ArrowRight:'right'};
 window.addEventListener('keydown',e=>{if(keyMap[e.key]){e.preventDefault();held.add(keyMap[e.key])}});
 window.addEventListener('keyup',e=>{if(keyMap[e.key])held.delete(keyMap[e.key])});
 window.addEventListener('blur',()=>held.clear());
 document.querySelectorAll('[data-move]').forEach(b=>{const d=b.dataset.move;b.addEventListener('pointerdown',e=>{e.preventDefault();held.add(d)});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>held.delete(d)))});
-document.getElementById('reset').addEventListener('click',()=>{player.x=304;player.y=300;player.dir='down';held.clear()});
+document.getElementById('reset').addEventListener('click',()=>{player.x=304;player.y=300;player.dir='down';held.clear();syncSprite()});
 })();
 </script></body></html>
