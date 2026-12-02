@@ -120,6 +120,80 @@ fl(0, 4, 9, 6, 3, 0xd8c9a8); fl(13, 0, 15, 6, 3, 0x777777);
 box(0, 6, 0, 13, 6.1, 6, 0x555555);
 for (let i = 0; i < 8; i++) box(9 + i * .5, 0, 4, 9.5 + i * .5, 3 * (1 - (i + .5) / 8), 6, 0xb09a80);
 
+// ===== TERRENO EXTERNO E CERCADO =====
+// O terreno fica centralizado no mesmo eixo da casa (centro: x=7.5, z=3).
+box(-12, -.22, -12, 27, -.12, 18, 0x526b45);
+
+// Caminho entre a porta da casa e a entrada do terreno.
+box(6.5, -.105, 6, 8.5, -.055, 18, 0x9b896d);
+
+function fenceLine(x0, z0, x1, z1) {
+  const horizontal = z0 === z1;
+  const length = horizontal ? x1 - x0 : z1 - z0;
+  const count = Math.max(1, Math.ceil(length / 2.5));
+  const px = i => horizontal ? x0 + length * i / count : x0;
+  const pz = i => horizontal ? z0 : z0 + length * i / count;
+
+  // Postes e painéis da cerca.
+  for (let i = 0; i <= count; i++) {
+    const x = px(i), z = pz(i);
+    const post = new THREE.Mesh(Cy(.075, 2.05, 8), M(0x62594d));
+    post.position.set(x, 1.025, z); S.add(post);
+  }
+  const mid = horizontal ? (x0 + x1) / 2 : (z0 + z1) / 2;
+  if (horizontal) {
+    for (const y of [.55, 1.1, 1.65]) {
+      const rail = box(x0, y, z0 - .035, x1, y + .045, z0 + .035, 0x777064);
+    }
+    // Fios visuais discretos entre os postes.
+    for (let y = .35; y <= 1.8; y += .3) {
+      const wire = box(x0, y, z0 - .012, x1, y + .012, z0 + .012, 0xaaa394);
+    }
+  } else {
+    for (const y of [.55, 1.1, 1.65]) {
+      box(x0 - .035, y, z0, x0 + .035, y + .045, z1, 0x777064);
+    }
+    for (let y = .35; y <= 1.8; y += .3) {
+      box(x0 - .012, y, z0, x0 + .012, y + .012, z1, 0xaaa394);
+    }
+  }
+
+  // Arame farpado estilizado no topo: espiras e pequenas pontas decorativas.
+  const loops = Math.max(2, Math.floor(length / 1.25));
+  for (let i = 0; i <= loops; i++) {
+    const t = i / loops;
+    const x = horizontal ? x0 + length * t : x0;
+    const z = horizontal ? z0 : z0 + length * t;
+    const coil = new THREE.Mesh(new THREE.TorusGeometry(.17, .014, 4, 12), M(0xb8b2a5));
+    coil.position.set(x, 2.02, z);
+    if (!horizontal) coil.rotation.y = Math.PI / 2;
+    S.add(coil);
+    if (i < loops) {
+      const barb = new THREE.Mesh(new THREE.BoxGeometry(.22, .025, .025), M(0xb8b2a5));
+      barb.position.set(horizontal ? x + length / loops / 2 : x, 2.02, horizontal ? z : z + length / loops / 2);
+      barb.rotation.z = .55; S.add(barb);
+    }
+  }
+
+  // A cerca também delimita fisicamente a área explorável.
+  cols.push(horizontal
+    ? {x0, z0:z0 - .14, x1, z1:z0 + .14, l:0, on:true}
+    : {x0:x0 - .14, z0, x1:x0 + .14, z1, l:0, on:true});
+}
+
+// Perímetro completo do terreno. A lateral sul mantém uma abertura central para entrada.
+fenceLine(-12, -12, 27, -12);
+fenceLine(-12, -12, -12, 18);
+fenceLine(27, -12, 27, 18);
+fenceLine(-12, 18, 6.5, 18);
+fenceLine(8.5, 18, 27, 18);
+
+// Pilares que marcam a abertura do portão.
+for (const x of [6.5, 8.5]) {
+  const pillar = new THREE.Mesh(Cy(.11, 2.15, 8), M(0x62594d));
+  pillar.position.set(x, 1.075, 18); S.add(pillar);
+}
+
 wl(0, 0, 13, 0, 1); wl(0, 0, 0, 6, 1); wl(13, 0, 13, 6, 1); wl(0, 6, 13, 6, 1);
 wl(0, 4, 1.5, 4, 1); wl(2.5, 4, 5.5, 4, 1); wl(6.5, 4, 8.3, 4, 1); wl(9.3, 4, 13, 4, 2);
 wl(4, 0, 4, 4, 1); wl(8, 0, 8, 4, 1);
