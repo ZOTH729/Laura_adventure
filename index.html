@@ -382,6 +382,9 @@ function toggleBike(root) {
   if (bikeControl.current) {
     if (bikeControl.current !== root) return;
     root.userData.physicsBody.wakeUp();
+    const side=new THREE.Vector3(0,0,1).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
+    px=root.position.x+side.x*1.25;
+    pz=root.position.z+side.z*1.25;
     bikeControl.current=null;
     $("rideControls").classList.remove("show");
     $("rideInfo").classList.remove("show");
@@ -392,7 +395,7 @@ function toggleBike(root) {
   if(!body || body.userData.frozen || sandboxGun.held) {
     $("hint").textContent="Não é possível montar agora.";return;
   }
-  if(Math.hypot(root.position.x-px,root.position.z-pz)>3.2) {
+  if(Math.hypot(root.position.x-px,root.position.z-pz)>5.0) {
     $("hint").textContent="Chegue mais perto da bicicleta para montar.";return;
   }
   bikeControl.current=root;
