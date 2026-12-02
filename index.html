@@ -27,6 +27,21 @@ html,body{margin:0;height:100%;overflow:hidden;background:#120c18;font-family:"T
 .box{background:var(--card);color:var(--ink);border-radius:18px;padding:22px;max-width:400px;width:100%;text-align:center}
 .box p{line-height:1.55;white-space:pre-line;margin:0 0 14px}
 .box button{padding:10px 26px;border:0;border-radius:999px;background:var(--accent);color:#fff;font-size:1rem;font-weight:bold;cursor:pointer}
+
+#spawnMenuBtn{position:fixed;right:18px;top:calc(16px + env(safe-area-inset-top,0px));z-index:20;padding:12px 16px;border:1px solid #7898c8;border-radius:12px;background:rgba(12,24,43,.94);color:#edf5ff;font-weight:800}
+#spawnPanel{display:none;position:fixed;z-index:30;inset:0;background:rgba(3,8,17,.72);align-items:center;justify-content:center;padding:18px}
+#spawnPanel.show{display:flex}
+#spawnWindow{width:min(560px,100%);max-height: min(78vh,680px);overflow:auto;background:#101b2c;color:#e8f1ff;border:1px solid #405878;border-radius:18px;padding:18px;box-shadow:0 18px 60px #0009}
+#spawnHead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+#spawnHead h2{margin:0;font-size:1.1rem}
+#spawnClose{border:0;border-radius:9px;padding:8px 12px;background:#293c56;color:#fff;font-weight:700}
+.spawnCategory{font-size:.72rem;letter-spacing:.13em;color:#8eafd9;margin:12px 0 8px}
+.spawnItem{display:flex;align-items:center;gap:14px;width:100%;padding:14px;border:1px solid #3b5373;border-radius:13px;background:#1b2b41;color:#fff;text-align:left}
+.spawnItem:active{background:#294766}
+.spawnIcon{display:grid;place-items:center;width:58px;height:58px;flex:none;border-radius:12px;background:#263d5b;font-size:2rem}
+.spawnItem strong{display:block;font-size:1rem}
+.spawnItem small{display:block;margin-top:4px;color:#b4c6dc;line-height:1.4}
+#spawnEmpty{padding:14px;border:1px dashed #526783;border-radius:12px;color:#9eafc4;font-size:.85rem;margin-top:10px}
 </style>
 </head>
 <body>
@@ -37,6 +52,17 @@ html,body{margin:0;height:100%;overflow:hidden;background:#120c18;font-family:"T
 <button id="freeze" title="Congelar ou descongelar o objeto">❄ CONGELAR</button>
 <button id="fl" style="position:fixed;right:34px;bottom:calc(126px + env(safe-area-inset-bottom,0px));width:56px;height:56px;border-radius:50%;border:0;font-size:1.3rem;opacity:.85;touch-action:none">🔦</button>
 <div id="dlg"><div class="box"><p id="t"></p><button id="ok">OK</button></div></div>
+<button id="spawnMenuBtn" type="button">＋ OBJETOS</button>
+<div id="spawnPanel" aria-hidden="true">
+  <section id="spawnWindow">
+    <header id="spawnHead"><div><div class="spawnCategory">SANDBOX / SPAWN MENU</div><h2>Objetos disponíveis</h2></div><button id="spawnClose" type="button">FECHAR ✕</button></header>
+    <div class="spawnCategory">VEÍCULOS</div>
+    <button class="spawnItem" id="spawnBike" type="button">
+      <span class="spawnIcon">🚲</span><span><strong>Bicicleta</strong><small>Veículo spawnável. Pode ser movido com a Physics Gun.</small></span>
+    </button>
+    <div id="spawnEmpty">Por enquanto, este é o único item disponível. Novos objetos aparecerão aqui quando forem adicionados ao sandbox.</div>
+  </section>
+</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/cannon.js/0.6.2/cannon.min.js"></script>
 <script>
@@ -269,6 +295,81 @@ function sandboxFreeze() {
     $("freeze").textContent="❄ DESCONGELAR";$("freeze").classList.add("active");
   }
 }
+
+// ===== SPAWN MENU / VEÍCULOS =====
+function spawnBicycle() {
+  const forward = new THREE.Vector3(0,0,-1).applyQuaternion(C.quaternion);
+  const right = new THREE.Vector3(1,0,0).applyQuaternion(C.quaternion);
+  const pos = C.position.clone().add(forward.multiplyScalar(3.8));
+  pos.y = 0;
+  const root = new THREE.Group();
+  root.position.set(pos.x,0,pos.z);
+  S.add(root);
+  const frameMat = new THREE.MeshStandardMaterial({color:0xd83b42,metalness:.55,roughness:.38});
+  const darkMat = new THREE.MeshStandardMaterial({color:0x202832,metalness:.35,roughness:.65});
+  const metalMat = new THREE.MeshStandardMaterial({color:0xb8c4ce,metalness:.8,roughness:.25});
+  const rubberMat = new THREE.MeshStandardMaterial({color:0x15191e,roughness:.9});
+  const wheelGeo = new THREE.TorusGeometry(.43,.055,10,28);
+  const wheels = [];
+  function wheel(x) {
+    const w = new THREE.Mesh(wheelGeo,rubberMat);
+    w.position.set(x,.49,0); root.add(w); wheels.push(w);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.13,12),metalMat);
+    hub.rotation.x=Math.PI/2; hub.position.set(x,.49,0); root.add(hub);
+    for(let i=0;i<12;i++){
+      const a=i*Math.PI/6;
+      const spoke=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.82,5),metalMat);
+      spoke.position.set(x+Math.cos(a)*.205,.49+Math.sin(a)*.205,0);
+      spoke.rotation.z=-a; root.add(spoke);
+    }
+  }
+  wheel(-.68); wheel(.68);
+  function tube(a,b,r,mat) {
+    const A=new THREE.Vector3(...a), B=new THREE.Vector3(...b), d=new THREE.Vector3().subVectors(B,A);
+    const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),8),mat);
+    mesh.position.copy(A).add(B).multiplyScalar(.5);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
+    root.add(mesh);
+  }
+  const rear=[-.68,.49,0], front=[.68,.49,0], crank=[-.12,.49,0], seat=[-.38,1.02,0], head=[.43,.98,0];
+  tube(rear,crank,.035,frameMat); tube(crank,seat,.035,frameMat);
+  tube(seat,rear,.035,frameMat); tube(seat,head,.035,frameMat);
+  tube(head,front,.035,frameMat); tube(crank,front,.035,frameMat);
+  tube(head,[.58,1.14,0],.025,metalMat);
+  tube([.42,1.14,0],[.73,1.14,0],.025,darkMat);
+  tube(seat,[-.48,1.1,0],.025,metalMat);
+  const saddle=new THREE.Mesh(new THREE.BoxGeometry(.32,.075,.2),darkMat);
+  saddle.position.set(-.48,1.12,0); root.add(saddle);
+  const pedalAxis=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.17,12),metalMat);
+  pedalAxis.rotation.x=Math.PI/2; pedalAxis.position.set(-.12,.49,0); root.add(pedalAxis);
+  tube([-.12,.49,0],[-.3,.32,0],.018,metalMat);
+  tube([-.12,.49,0],[.06,.66,0],.018,metalMat);
+  const p1=new THREE.Mesh(new THREE.BoxGeometry(.2,.035,.12),darkMat);p1.position.set(-.3,.32,0);root.add(p1);
+  const p2=new THREE.Mesh(new THREE.BoxGeometry(.2,.035,.12),darkMat);p2.position.set(.06,.66,0);root.add(p2);
+  const chain=new THREE.Mesh(new THREE.TorusGeometry(.23,.012,5,24),metalMat);
+  chain.position.set(-.4,.49,.035);root.add(chain);
+  const collider={x0:pos.x-.95,z0:pos.z-.35,x1:pos.x+.95,z1:pos.z+.35,l:0,on:true,dynamic:true};
+  cols.push(collider);
+  root.userData.physicsHeight=1.25;
+  root.userData.sandboxRoot=root;root.userData.sandboxCollider=collider;
+  root.traverse(o=>{if(o.isMesh)o.userData.sandboxRoot=root;});
+  sandboxTargets.push(root);
+  addSandboxBody(root,collider,1.25,13);
+  $("spawnPanel").classList.remove("show");
+  $("spawnPanel").setAttribute("aria-hidden","true");
+  $("hint").textContent="Bicicleta criada. Use a Physics Gun para posicioná-la.";
+}
+function toggleSpawnMenu(force) {
+  const panel=$("spawnPanel");
+  const show=typeof force==="boolean"?force:!panel.classList.contains("show");
+  panel.classList.toggle("show",show);
+  panel.setAttribute("aria-hidden",String(!show));
+}
+$("spawnMenuBtn").addEventListener("pointerdown",e=>{e.preventDefault();toggleSpawnMenu();});
+$("spawnClose").addEventListener("pointerdown",e=>{e.preventDefault();toggleSpawnMenu(false);});
+$("spawnBike").addEventListener("pointerdown",e=>{e.preventDefault();spawnBicycle();});
+$("spawnPanel").addEventListener("pointerdown",e=>{if(e.target===$("spawnPanel"))toggleSpawnMenu(false);});
+
 function sandboxMoveHeld(dt) {
   const held = sandboxGun.held;
   if (!held) return;
@@ -620,7 +721,7 @@ const RC = new THREE.Raycaster(), clk = new THREE.Clock();
 (function loop() {
   requestAnimationFrame(loop);
   const dt = Math.min(clk.getDelta(), .05);
-  if (!open) {
+  if (!open && !$("spawnPanel").classList.contains("show")) {
     let ix = (K.d ? 1 : 0) - (K.a ? 1 : 0) + jv[0], iy = (K.w ? 1 : 0) - (K.s ? 1 : 0) - jv[1];
     const n = Math.hypot(ix, iy); if (n > 1) { ix /= n; iy /= n; }
     const sp = 2.6 * dt, s = Math.sin(yaw), c = Math.cos(yaw);
