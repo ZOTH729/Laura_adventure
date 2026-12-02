@@ -19,10 +19,10 @@ iframe#spriteSource{position:fixed;left:-10000px;top:0;width:240px;height:180px;
 </style>
 </head>
 <body><main>
-<header><h1>Laboratório científico</h1><p>Ambiente de pesquisa com bancadas, instrumentos de análise, armazenamento e estação de controle.</p></header>
+<header><h1>Laboratório científico</h1><p>Laboratório ampliado: mais área de circulação, bancadas e equipamentos distribuídos pelo ambiente.</p></header>
 
 <div class="layout">
-<section class="panel"><canvas id="map" width="640" height="480" aria-label="Mapa de uma sala fechada em pixel art"></canvas></section>
+<section class="panel"><canvas id="map" width="640" height="480" aria-label="Laboratório científico ampliado em pixel art"></canvas></section>
 <aside class="panel">
 <h2>Movimentação</h2><small>WASD ou setas do teclado. Use os botões para mover o personagem pelo espaço vazio.</small>
 <div class="keys"><button data-move="up">▲</button><button data-move="left">◀</button><button data-move="down">▼</button><button data-move="right">▶</button></div>
@@ -56,7 +56,7 @@ const interactionStatus=document.getElementById('interactionStatus');
 let nearbyInteraction=null;
 function overlaps(a,b){return a.x < b.x+b.w && a.x+a.w > b.x && a.y < b.y+b.h && a.y+a.h > b.y}
 function blockedAt(x,y){
- const feet={x:x+9,y:y+32,w:14,h:13};
+ const feet={x:x+6,y:y+21,w:9,h:9};
  return solidObjects.some(o=>overlaps(feet,o));
 }
 function findNearbyInteraction(){
@@ -72,16 +72,16 @@ function interact(){
  nearbyInteraction=findNearbyInteraction();
  interactionStatus.textContent=nearbyInteraction?nearbyInteraction.message:'Nenhum equipamento ao alcance. Aproxime-se de um equipamento.';
 }
-const ZOOM=1.65;
+const ZOOM=1.65;\nconst WORLD_SCALE=1.5; // amplia a sala sem aumentar o tamanho aparente do personagem
 function updateCamera(){
- const viewW=canvas.width/ZOOM,viewH=canvas.height/ZOOM;
- const targetX=Math.max(0,Math.min(640-viewW,player.x+16-viewW/2));
- const targetY=Math.max(0,Math.min(480-viewH,player.y+24-viewH/2));
+ const viewW=canvas.width/(ZOOM*WORLD_SCALE),viewH=canvas.height/(ZOOM*WORLD_SCALE);
+ const targetX=Math.max(0,Math.min(640-viewW,player.x+16/WORLD_SCALE-viewW/2));
+ const targetY=Math.max(0,Math.min(480-viewH,player.y+24/WORLD_SCALE-viewH/2));
  camera.x+=(targetX-camera.x)*0.12;
  camera.y+=(targetY-camera.y)*0.12;
 }
 function room(){
- ctx.setTransform(ZOOM,0,0,ZOOM,-camera.x*ZOOM,-camera.y*ZOOM);
+ ctx.setTransform(ZOOM*WORLD_SCALE,0,0,ZOOM*WORLD_SCALE,-camera.x*ZOOM*WORLD_SCALE,-camera.y*ZOOM*WORLD_SCALE);
  // Piso industrial em placas.
  rect(0,0,640,480,'#171f28');
  rect(64,64,512,352,'#303b43');
@@ -161,10 +161,10 @@ function drawPlayer(){
  const moving=held.size>0;
  if(performance.now()-lastAnim>170){if(moving)animFrame++;lastAnim=performance.now()}
  window.drawCharacterSprite(spriteCtx,player.dir,moving,animFrame);
- ctx.drawImage(spriteCanvas,Math.round(player.x),Math.round(player.y),32,48);
+ ctx.drawImage(spriteCanvas,player.x,player.y,32/WORLD_SCALE,48/WORLD_SCALE);
 }
 function render(){room();requestAnimationFrame(()=>{});}
-function step(){let dx=0,dy=0;if(held.has('left'))dx--;if(held.has('right'))dx++;if(held.has('up'))dy--;if(held.has('down'))dy++;if(dx||dy){const s=2.4/(dx&&dy?Math.SQRT2:1);const nx=Math.max(66,Math.min(542,player.x+dx*s));const ny=Math.max(66,Math.min(365,player.y+dy*s));if(!blockedAt(nx,player.y))player.x=nx;if(!blockedAt(player.x,ny))player.y=ny;player.dir=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down')}}
+function step(){let dx=0,dy=0;if(held.has('left'))dx--;if(held.has('right'))dx++;if(held.has('up'))dy--;if(held.has('down'))dy++;if(dx||dy){const s=(2.4/WORLD_SCALE)/(dx&&dy?Math.SQRT2:1);const nx=Math.max(66,Math.min(552,player.x+dx*s));const ny=Math.max(66,Math.min(382,player.y+dy*s));if(!blockedAt(nx,player.y))player.x=nx;if(!blockedAt(player.x,ny))player.y=ny;player.dir=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down')}}
 function loop(){step();nearbyInteraction=findNearbyInteraction();updateCamera();room();requestAnimationFrame(loop)}loop();
 const keyMap={w:'up',ArrowUp:'up',s:'down',ArrowDown:'down',a:'left',ArrowLeft:'left',d:'right',ArrowRight:'right'};
 window.addEventListener('keydown',e=>{if(keyMap[e.key]){e.preventDefault();held.add(keyMap[e.key])}if(e.key.toLowerCase()==='e'&&!e.repeat){e.preventDefault();interact()}});
