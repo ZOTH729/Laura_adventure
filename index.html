@@ -56,9 +56,10 @@ const $ = id => document.getElementById(id);
 const R = new THREE.WebGLRenderer({antialias:true});
 R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(innerWidth, innerHeight);
 $("g").appendChild(R.domElement);
-const S = new THREE.Scene(); S.background = new THREE.Color(0x120c18); S.fog = new THREE.Fog(0x120c18, 6, 22);
-const C = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, .05, 60); C.rotation.order = "YXZ"; S.add(C);
-S.add(new THREE.AmbientLight(0xffffff, .22));
+const S = new THREE.Scene(); S.background = new THREE.Color(0x120c18); S.fog = new THREE.Fog(0x26382b, 18, 105);
+const C = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, .05, 180); C.rotation.order = "YXZ"; S.add(C);
+S.add(new THREE.AmbientLight(0xffffff, .32));
+const SUN = new THREE.DirectionalLight(0xffedcf, .38); SUN.position.set(-25, 45, 18); S.add(SUN);
 const CL = new THREE.PointLight(0xffe6c0, .5, 7); C.add(CL);
 let fon = true; const flash = () => { fon = !fon; CL.intensity = fon ? .5 : 0; };
 const M = c => new THREE.MeshLambertMaterial({color:c});
@@ -122,10 +123,10 @@ for (let i = 0; i < 8; i++) box(9 + i * .5, 0, 4, 9.5 + i * .5, 3 * (1 - (i + .5
 
 // ===== TERRENO EXTERNO E CERCADO =====
 // O terreno fica centralizado no mesmo eixo da casa (centro: x=7.5, z=3).
-box(-12, -.22, -12, 27, -.12, 18, 0x526b45);
+box(-42, -.22, -42, 57, -.12, 48, 0x526b45);
 
 // Caminho entre a porta da casa e a entrada do terreno.
-box(6.5, -.105, 6, 8.5, -.055, 18, 0x9b896d);
+box(6.5, -.105, 6, 8.5, -.055, 48, 0x9b896d);
 
 function fenceLine(x0, z0, x1, z1) {
   const horizontal = z0 === z1;
@@ -193,6 +194,75 @@ for (const x of [6.5, 8.5]) {
   const pillar = new THREE.Mesh(Cy(.11, 2.15, 8), M(0x62594d));
   pillar.position.set(x, 1.075, 18); S.add(pillar);
 }
+
+ 
+// ===== FLORESTA EXTERNA E GRAMADOS =====
+// A propriedade continua no centro. A floresta ocupa a faixa externa às cercas.
+// Distribuição determinística para manter as árvores nas mesmas posições em cada partida.
+let forestSeed = 729;
+function forestRand() {
+  forestSeed = (forestSeed * 16807) % 2147483647;
+  return (forestSeed - 1) / 2147483646;
+}
+const treeMaterials = [M(0x294b31), M(0x31583a), M(0x3b6240), M(0x24432d)];
+const trunkMaterial = M(0x59402b);
+function forestTree(x, z, scale) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.scale.setScalar(scale);
+  S.add(g);
+  const trunk = new THREE.Mesh(Cy(.19, 2.25, 7), trunkMaterial);
+  trunk.position.y = 1.05;
+  g.add(trunk);
+  const crown = new THREE.Mesh(Sp(1), treeMaterials[Math.floor(forestRand() * treeMaterials.length)]);
+  crown.position.set(0, 2.65, 0);
+  crown.scale.set(1.15, 1.45, 1.1);
+  g.add(crown);
+  const crownSide = new THREE.Mesh(Sp(.72), treeMaterials[Math.floor(forestRand() * treeMaterials.length)]);
+  crownSide.position.set(.48, 2.25, .18);
+  g.add(crownSide);
+  // Colisão do tronco para quando a área externa for explorada além do cercado.
+  cols.push({x0:x-.22*scale,z0:z-.22*scale,x1:x+.22*scale,z1:z+.22*scale,l:0,on:true});
+}
+function forestBand(x0, x1, z0, z1, step, skipSouthPath) {
+  for (let z = z0; z <= z1; z += step) {
+    for (let x = x0; x <= x1; x += step) {
+      if (skipSouthPath && z > 18 && x > 2.5 && x < 12.5) continue;
+      const tx = x + (forestRand() - .5) * step * .7;
+      const tz = z + (forestRand() - .5) * step * .7;
+      forestTree(tx, tz, .75 + forestRand() * .65);
+    }
+  }
+}
+// Faixas densas ao redor de cada lado do cercado.
+forestBand(-16, 31, -39, -16, 4.8, false); // norte
+forestBand(-39, -16, -16, 22, 4.8, false); // oeste
+forestBand(31, 54, -16, 22, 4.8, false); // leste
+forestBand(-16, 31, 22, 44, 4.8, true); // sul, mantendo a saída livre
+// Árvores mais afastadas criam uma linha de floresta no horizonte.
+forestBand(-40, 55, -41, -40, 5.2, false);
+forestBand(-41, -40, -39, 46, 5.2, false);
+forestBand(55, 56, -39, 46, 5.2, false);
+forestBand(-40, 55, 46, 47, 5.2, true);
+
+// Pequenas touceiras distribuídas pelo gramado externo, sem bloquear o caminho.
+const grassGeo = new THREE.ConeGeometry(.055, .32, 4);
+const grassMat = M(0x77904d);
+const grassInstances = new THREE.InstancedMesh(grassGeo, grassMat, 520);
+const grassDummy = new THREE.Object3D();
+for (let i = 0; i < 520; i++) {
+  let x = -40 + forestRand() * 94;
+  let z = -40 + forestRand() * 86;
+  // Evita o caminho central de saída.
+  if (z > 18 && x > 5.5 && x < 9.5) x = x < 7.5 ? 4.8 : 10.2;
+  grassDummy.position.set(x, .02, z);
+  grassDummy.rotation.y = forestRand() * Math.PI;
+  const size = .55 + forestRand() * .8;
+  grassDummy.scale.set(size, size, size);
+  grassDummy.updateMatrix();
+  grassInstances.setMatrixAt(i, grassDummy.matrix);
+}
+S.add(grassInstances);
 
 wl(0, 0, 13, 0, 1); wl(0, 0, 0, 6, 1); wl(13, 0, 13, 6, 1); wl(0, 6, 13, 6, 1);
 wl(0, 4, 1.5, 4, 1); wl(2.5, 4, 5.5, 4, 1); wl(6.5, 4, 8.3, 4, 1); wl(9.3, 4, 13, 4, 2);
