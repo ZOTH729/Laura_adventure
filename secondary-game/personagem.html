@@ -90,17 +90,20 @@ if(dir==='left'||dir==='right'){
  px(8,41+step,8,3,C.pantsHi);px(16,41-step,8,3,C.pantsHi);
  px(8,44+step,8,3,C.boot);px(16,44-step,8,3,C.boot);
 }
+// Vistas laterais usam um único desenho-base voltado para a esquerda.
+const sideView = dir==='left'||dir==='right';
+if(sideView && dir==='right'){ctx.save();ctx.translate(32,0);ctx.scale(-1,1)}
 // cabelo comprido e cabeça
 if(dir==='up'){
  px(9,5,14,15,C.hair);px(7,9,3,19,C.hair);px(22,9,3,19,C.hair);
  px(10,7,12,7,C.hairHi);px(8,25,4,9,C.hair);px(20,25,4,9,C.hair);
-}else if(dir==='left'||dir==='right'){
- const flip=dir==='right';
- px(10,5,13,15,C.hair);px(8,9,5,22,C.hair);px(20,11,4,18,C.hair);
- px(11,6,10,5,C.hairHi);
- px(flip?19:9,13,10,13,C.skin);
- px(flip?19:9,14,3,10,C.skinShade);
- px(flip?23:8,18,2,12,C.hair);
+}else if(sideView){
+ // Perfil voltado para a esquerda; o cabelo comprido cai atrás da cabeça.
+ px(10,5,13,15,C.hair);px(9,9,5,22,C.hair);px(19,11,6,21,C.hair);
+ px(12,6,9,5,C.hairHi);
+ px(9,13,10,13,C.skin);px(8,18,3,3,C.skin);
+ px(10,15,2,2,C.eye);px(10,21,5,2,C.skinShade);
+ px(19,17,5,15,C.hair);
 }else{
  px(9,5,14,15,C.hair);px(7,10,4,23,C.hair);px(21,10,4,23,C.hair);
  px(10,6,12,5,C.hairHi);px(9,17,3,12,C.hair);px(20,17,3,12,C.hair);
@@ -114,9 +117,9 @@ px(6,27,4,10,C.jacket);px(22,27,4,10,C.jacket);
 px(9,26,3,10,C.jacketHi);px(20,26,3,10,C.jacketHi);
 if(dir==='up'){
  px(10,27,12,2,C.jacketHi);px(14,28,4,8,C.jacketLine);
-}else if(dir==='left'||dir==='right'){
- px(dir==='left'?10:18,27,4,9,C.jacketHi);
- px(dir==='left'?17:11,27,2,10,C.jacketLine);
+}else if(sideView){
+ px(10,27,5,9,C.jacketHi);px(15,27,2,10,C.jacketLine);
+ px(12,31,5,1,'#111a25');
 }else{
  px(11,26,4,11,C.jacketHi);px(17,26,4,11,C.jacketHi);
  px(15,26,2,11,C.jacketLine);
@@ -125,6 +128,7 @@ if(dir==='up'){
 // braços e mãos
 px(5,29+step,3,7,C.jacket);px(24,29-step,3,7,C.jacket);
 px(5,35+step,3,3,C.skin);px(24,35-step,3,3,C.skin);
+if(sideView && dir==='right')ctx.restore();
 }
 function loop(t){if(t-last>170){if(moving)frame++;last=t;draw()}requestAnimationFrame(loop)}
 draw();requestAnimationFrame(loop);
