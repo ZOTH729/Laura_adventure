@@ -19,12 +19,12 @@ iframe#spriteSource{position:fixed;left:-10000px;top:0;width:240px;height:180px;
 </style>
 </head>
 <body><main>
-<header><h1>Mapa · Ambiente interno</h1><p>Primeiro cenário fechado do jogo 2D. O personagem foi mantido separadamente em <b>personagem.html</b>.</p></header>
+<header><h1>Mapa · Ambiente interno</h1><p>Mapa limpo para construção gradual. Apenas a estrutura vazia do cômodo e o personagem.</p></header>
 
 <div class="layout">
 <section class="panel"><canvas id="map" width="640" height="480" aria-label="Mapa de uma sala fechada em pixel art"></canvas></section>
 <aside class="panel">
-<h2>Movimentação</h2><small>WASD ou setas do teclado. Use os botões para mover o personagem pelo cômodo.</small>
+<h2>Movimentação</h2><small>WASD ou setas do teclado. Use os botões para mover o personagem pelo espaço vazio.</small>
 <div class="keys"><button data-move="up">▲</button><button data-move="left">◀</button><button data-move="down">▼</button><button data-move="right">▶</button></div>
 <button id="reset">Voltar ao centro</button>
 <div class="legend"><h2>Elementos do mapa</h2><div><span>Piso de madeira</span><b>01</b></div><div><span>Janela</span><b>02</b></div><div><span>Mesa e monitor</span><b>03</b></div><div><span>Estante</span><b>04</b></div><div><span>Cama</span><b>05</b></div><div><span>Porta</span><b>06</b></div></div>
@@ -48,28 +48,14 @@ function updateCamera(){
 }
 function room(){
  ctx.setTransform(ZOOM,0,0,ZOOM,-camera.x*ZOOM,-camera.y*ZOOM);
+ // Base vazia do ambiente: somente piso e paredes.
  rect(0,0,640,480,'#211e20');
- // assoalho
- for(let y=64;y<416;y+=32)for(let x=64;x<576;x+=32){rect(x,y,30,30,((x/32+y/32)%2)?'#705746':'#654d3d');rect(x+3,y+4,23,2,'#8a6a50')}
- // paredes e rodapés
- box(32,24,576,42,'#293847');box(32,64,32,352,'#354657');box(576,64,32,352,'#354657');
- box(32,416,220,32,'#293847');box(388,416,220,32,'#293847');
- // porta central inferior
- box(252,416,136,8,'#8c704e');rect(260,424,120,3,'#b18a5d');
- rect(64,68,6,340,'#9a7958');rect(570,68,6,340,'#9a7958');
- // janela
- box(248,30,144,28,'#182b3b');rect(256,34,62,19,'#79a6b8');rect(322,34,62,19,'#79a6b8');rect(318,34,4,19,'#263c50');
- // tapete
- box(190,164,260,164,'#46394a','#211d2b');rect(200,174,240,144,'#746078');ctx.strokeStyle='#b18a9a';ctx.lineWidth=3;ctx.strokeRect(210,184,220,124);
- // mesa e monitor
- box(86,92,132,50,'#503c30');rect(94,100,116,34,'#8a674a');box(126,78,54,30,'#202a34');rect(132,84,42,18,'#5c91a2');
- // estante
- box(492,92,62,156,'#443126');for(let y=108;y<236;y+=40){rect(500,y,46,5,'#98714e');rect(504,y-15,14,14,'#6d7781');rect(522,y-12,17,11,'#566d62');rect(540,y-17,8,16,'#8b594b')}
- // cama
- box(86,292,84,92,'#242f3e');rect(94,300,68,76,'#687b8d');rect(98,304,28,22,'#a4aab0');
- // luminária
- rect(536,300,16,16,'#d0ad70');rect(542,316,4,20,'#d0ad70');
- // sprite original compartilhado com personagem.html
+ rect(64,64,512,352,'#57483d');
+ // Paredes perimetrais mantidas como estrutura inicial.
+ rect(32,24,576,40,'#293847');
+ rect(32,64,32,352,'#354657');
+ rect(576,64,32,352,'#354657');
+ rect(32,416,576,32,'#293847');
  drawPlayer();
  ctx.setTransform(1,0,0,1,0,0);
 }
