@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Personagem — Pixel Art 2D</title>
+<style>
+:root{color-scheme:dark;--bg:#090d15;--panel:#111a28;--line:#26364b;--text:#e5edf8;--muted:#91a2b9;--accent:#638bd2}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#17253a 0,#090d15 60%);color:var(--text);font:14px system-ui,sans-serif;padding:24px}
+main{width:min(920px,100%);margin:auto}
+header{margin-bottom:20px}h1{font-size:clamp(22px,4vw,32px);margin:0 0 6px}p{color:var(--muted);margin:0;line-height:1.5}
+.layout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(240px,.7fr);gap:16px}
+.panel{background:#111a28eF;border:1px solid var(--line);border-radius:14px;padding:18px}
+.stage{min-height:390px;display:grid;place-items:center;position:relative;overflow:hidden;border-radius:10px;background-color:#141c29;background-image:linear-gradient(45deg,#1a2636 25%,transparent 25%),linear-gradient(-45deg,#1a2636 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#1a2636 75%),linear-gradient(-45deg,transparent 75%,#1a2636 75%);background-size:24px 24px;background-position:0 0,0 12px,12px -12px,-12px 0}
+canvas{width:192px;height:288px;image-rendering:pixelated;image-rendering:crisp-edges}
+.name{text-align:center;margin-top:12px;font-weight:650;letter-spacing:.08em}
+.controls{display:grid;gap:14px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.12em;color:#aabbd1;margin:0 0 10px}
+.group{display:flex;flex-wrap:wrap;gap:7px}
+button,select{font:inherit;color:var(--text);background:#1a2739;border:1px solid #34465e;border-radius:8px;padding:9px 12px;cursor:pointer}
+button:hover,button.active{background:#2b4263;border-color:#7197d4}
+button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.small{font-size:12px;color:var(--muted)}
+.stat{display:grid;grid-template-columns:1fr auto;gap:8px;padding:8px 0;border-bottom:1px solid #253449}
+.stat:last-child{border:0}
+kbd{font:12px ui-monospace,monospace;background:#202d40;border:1px solid #3b4e67;border-radius:4px;padding:2px 5px}
+footer{margin-top:16px;color:var(--muted);font-size:12px}
+@media(max-width:680px){body{padding:14px}.layout{grid-template-columns:1fr}.stage{min-height:320px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Personagem principal</h1>
+<p>Estudo interativo do personagem 2D em pixel art. Arquivo independente, sem bibliotecas externas.</p>
+</header>
+<div class="layout">
+<section class="panel">
+<div class="stage"><canvas id="sprite" width="32" height="48" aria-label="Personagem pixel art"></canvas></div>
+<div class="name">EXPLORADOR · MODELO 01</div>
+<p class="small" style="text-align:center;margin-top:6px">Prévia ampliada · resolução-base 32 × 48 px</p>
+</section>
+<aside class="panel controls">
+<section>
+<h2>Direção</h2>
+<div class="group" id="directions">
+<button data-dir="down" class="active">Frente</button><button data-dir="up">Costas</button><button data-dir="left">Esquerda</button><button data-dir="right">Direita</button>
+</div>
+</section>
+<section>
+<h2>Animação</h2>
+<div class="group"><button id="idle" class="active">Parado</button><button id="walk">Caminhar</button></div>
+</section>
+<section>
+<h2>Paleta</h2>
+<div class="stat"><span>Cabelo</span><b>Castanho escuro</b></div>
+<div class="stat"><span>Jaqueta</span><b>Azul-marinho</b></div>
+<div class="stat"><span>Calça</span><b>Grafite</b></div>
+<div class="stat"><span>Calçado</span><b>Preto</b></div>
+</section>
+<section>
+<h2>Controles de teste</h2>
+<p class="small">Use <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> ou as setas para mudar a direção. Segure uma tecla para simular caminhada.</p>
+</section>
+</aside>
+</div>
+<footer>Conceito visual provisório: cabelo comprido, jaqueta escura, representação neutra. Os quadros são desenhados em Canvas usando pixels inteiros.</footer>
+</main>
+<script>
+(() => {
+const canvas=document.getElementById('sprite'),ctx=canvas.getContext('2d');
+ctx.imageSmoothingEnabled=false;
+let dir='down',moving=false,frame=0,last=0;
+const C={hair:'#29211f',hairHi:'#49342d',skin:'#bd8b70',skinShade:'#996c59',jacket:'#202b3b',jacketHi:'#34465d',jacketLine:'#718096',pants:'#30343c',pantsHi:'#454b56',boot:'#171a20',eye:'#292321',shadow:'#080b10'};
+function px(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+function draw(){
+ctx.clearRect(0,0,32,48);
+const step=moving?(frame%2?1:-1):0;
+const bob=moving&&frame%2?0:0;
+// sombra
+px(8,44,16,2,'#00000055');
+// pernas e botas
+if(dir==='left'||dir==='right'){
+ const facing=dir==='right';
+ px(facing?12:10,30+step,8,12,C.pants);px(facing?13:11,40+step,7,3,C.pantsHi);
+ px(facing?12:9,43+step,9,3,C.boot);
+}else{
+ px(9,30+step,6,12,C.pants);px(17,30-step,6,12,C.pants);
+ px(8,41+step,8,3,C.pantsHi);px(16,41-step,8,3,C.pantsHi);
+ px(8,44+step,8,3,C.boot);px(16,44-step,8,3,C.boot);
+}
+// cabelo comprido e cabeça
+if(dir==='up'){
+ px(9,5,14,15,C.hair);px(7,9,3,19,C.hair);px(22,9,3,19,C.hair);
+ px(10,7,12,7,C.hairHi);px(8,25,4,9,C.hair);px(20,25,4,9,C.hair);
+}else if(dir==='left'||dir==='right'){
+ const flip=dir==='right';
+ px(10,5,13,15,C.hair);px(8,9,5,22,C.hair);px(20,11,4,18,C.hair);
+ px(11,6,10,5,C.hairHi);
+ px(flip?19:9,13,10,13,C.skin);
+ px(flip?19:9,14,3,10,C.skinShade);
+ px(flip?23:8,18,2,12,C.hair);
+}else{
+ px(9,5,14,15,C.hair);px(7,10,4,23,C.hair);px(21,10,4,23,C.hair);
+ px(10,6,12,5,C.hairHi);px(9,17,3,12,C.hair);px(20,17,3,12,C.hair);
+ px(11,12,10,13,C.skin);px(11,22,10,3,C.skinShade);
+ px(13,17,2,2,C.eye);px(18,17,2,2,C.eye);
+ px(15,21,3,1,'#805849');
+}
+// torso / jaqueta
+px(8,25,16,13,C.jacket);
+px(6,27,4,10,C.jacket);px(22,27,4,10,C.jacket);
+px(9,26,3,10,C.jacketHi);px(20,26,3,10,C.jacketHi);
+if(dir==='up'){
+ px(10,27,12,2,C.jacketHi);px(14,28,4,8,C.jacketLine);
+}else if(dir==='left'||dir==='right'){
+ px(dir==='left'?10:18,27,4,9,C.jacketHi);
+ px(dir==='left'?17:11,27,2,10,C.jacketLine);
+}else{
+ px(11,26,4,11,C.jacketHi);px(17,26,4,11,C.jacketHi);
+ px(15,26,2,11,C.jacketLine);
+ px(13,31,6,1,'#111a25');
+}
+// braços e mãos
+px(5,29+step,3,7,C.jacket);px(24,29-step,3,7,C.jacket);
+px(5,35+step,3,3,C.skin);px(24,35-step,3,3,C.skin);
+}
+function loop(t){if(t-last>170){if(moving)frame++;last=t;draw()}requestAnimationFrame(loop)}
+draw();requestAnimationFrame(loop);
+const buttons=[...document.querySelectorAll('[data-dir]')];
+function setDir(d){dir=d;buttons.forEach(b=>b.classList.toggle('active',b.dataset.dir===d));draw()}
+buttons.forEach(b=>b.addEventListener('click',()=>setDir(b.dataset.dir)));
+function setMove(v){moving=v;document.getElementById('idle').classList.toggle('active',!v);document.getElementById('walk').classList.toggle('active',v);draw()}
+document.getElementById('idle').addEventListener('click',()=>setMove(false));
+document.getElementById('walk').addEventListener('click',()=>setMove(true));
+const keys={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right'};
+const held=new Set();
+window.addEventListener('keydown',e=>{const d=keys[e.key];if(!d)return;e.preventDefault();held.add(e.key);setDir(d);setMove(true)});
+window.addEventListener('keyup',e=>{if(!keys[e.key])return;held.delete(e.key);if(!held.size)setMove(false)});
+window.addEventListener('blur',()=>{held.clear();setMove(false)});
+})();
+</script>
+</body>
+</html>
